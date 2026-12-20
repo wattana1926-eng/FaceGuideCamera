@@ -1,0 +1,548 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark"
+    android:fitsSystemWindows="true">
+
+    <!-- Status / AI Diagnosis Banner (spoken by Neural/TTS engine; no TalkBack liveRegion clash) -->
+    <LinearLayout
+        android:id="@+id/editorBanner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/status_idle_bg"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvEditorHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/editor_title"
+            android:textColor="@color/status_aligned_text"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvEditorStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:minLines="2"
+            android:text="@string/editor_loading"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Preview Photo Area -->
+    <FrameLayout
+        android:id="@+id/previewFrame"
+        android:layout_width="0dp"
+        android:layout_height="220dp"
+        android:background="#000000"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/editorBanner">
+
+        <ImageView
+            android:id="@+id/ivEditPreview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/cd_editor_preview"
+            android:scaleType="fitCenter" />
+
+        <ProgressBar
+            android:id="@+id/progressEditor"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="center"
+            android:visibility="visible" />
+    </FrameLayout>
+
+    <!-- Scrollable Accessible Controls -->
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@color/surface_dark"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/previewFrame">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- Primary Hero: AI Auto-Enhance -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnAiAutoEnhance"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:background="@drawable/bg_shutter_button"
+                android:focusable="true"
+                android:text="@string/btn_ai_auto_enhance"
+                android:textAllCaps="false"
+                android:textColor="@color/button_primary_text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <!-- Adaptive AI Beauty Mode Showcase Button -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnBeautyMode"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_showcase_off"
+                android:focusable="true"
+                android:text="@string/btn_beauty_off"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <!-- Preset & Smart Crop -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCyclePreset"
+                    android:layout_width="0dp"
+                    android:layout_height="54dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_active_button"
+                    android:focusable="true"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_cycle_preset"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSmartCrop"
+                    android:layout_width="0dp"
+                    android:layout_height="54dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_accessible_button"
+                    android:focusable="true"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/btn_smart_crop"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Rotate & Compare -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnRotateLeft"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_accessible_button"
+                    android:focusable="true"
+                    android:text="@string/btn_rotate_left"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnRotateRight"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_accessible_button"
+                    android:focusable="true"
+                    android:text="@string/btn_rotate_right"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCompare"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_accessible_button"
+                    android:focusable="true"
+                    android:text="@string/btn_compare_before"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Manual Fine-Tuning Sliders -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:accessibilityHeading="true"
+                android:text="@string/editor_section_fine_tune"
+                android:textColor="@color/status_aligned_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvEditBrightness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:labelFor="@id/seekEditBrightness"
+                android:text="@string/label_edit_brightness"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnBrightnessMinus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="ลดความสว่าง 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="−"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekEditBrightness"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="50" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnBrightnessPlus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="เพิ่มความสว่าง 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEditSharpness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:labelFor="@id/seekEditSharpness"
+                android:text="@string/label_edit_sharpness"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSharpnessMinus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="ลดความคมชัด 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="−"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekEditSharpness"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="0" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSharpnessPlus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="เพิ่มความคมชัด 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEditSaturation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:labelFor="@id/seekEditSaturation"
+                android:text="@string/label_edit_saturation"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSaturationMinus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="ลดสีสัน 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="−"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekEditSaturation"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:max="200"
+                    android:progress="100" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSaturationPlus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="เพิ่มสีสัน 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEditSkinSmooth"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:labelFor="@id/seekEditSkinSmooth"
+                android:text="@string/label_edit_skin_smooth"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSkinSmoothMinus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="ลดผิวเนียน 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="−"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekEditSkinSmooth"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="0" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSkinSmoothPlus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="เพิ่มผิวเนียน 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvEditBgBlur"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:labelFor="@id/seekEditBgBlur"
+                android:text="@string/label_edit_bg_blur"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnBgBlurMinus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="ลดเบลอพื้นหลัง 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="−"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/seekEditBgBlur"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="0" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnBgBlurPlus"
+                    android:layout_width="50dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_accessible_button"
+                    android:contentDescription="เพิ่มเบลอพื้นหลัง 10 เปอร์เซ็นต์"
+                    android:focusable="true"
+                    android:text="+"
+                    android:textColor="@color/text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Undo / Reset -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnUndo"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_accessible_button"
+                    android:focusable="true"
+                    android:text="@string/btn_undo"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnResetEdit"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_accessible_button"
+                    android:focusable="true"
+                    android:text="@string/btn_reset_edit"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Save New Copy & Instant Share -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSaveCopy"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_shutter_button"
+                android:focusable="true"
+                android:text="@string/btn_save_copy"
+                android:textAllCaps="false"
+                android:textColor="@color/button_primary_text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnShareEdited"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_active_button"
+                android:focusable="true"
+                android:text="@string/btn_share_edited"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnEditorBack"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_accessible_button"
+                android:focusable="true"
+                android:text="@string/btn_editor_back"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

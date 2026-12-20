@@ -1,0 +1,140 @@
+<resources>
+    <string name="app_name">FaceGuideCamera</string>
+    <string name="settings_title">ตั้งค่า FaceGuideCamera</string>
+    <string name="review_title">ดูรูปล่าสุดและคุณภาพภาพ</string>
+
+    <!-- Main Camera Showcase AI Modes (2-line concise title + purpose) -->
+    <string name="showcase_header">โหมดช่วยถ่ายอัจฉริยะ AI</string>
+    <string name="showcase_eye_level_on">กันมุมเสย: เปิด\nจัดระดับสายตา</string>
+    <string name="showcase_eye_level_off">กันมุมเสย: ปิด\nจัดระดับสายตา</string>
+    <string name="showcase_blink_off">กันหลับตา: ปิด\nสำหรับผู้ลืมตาได้</string>
+    <string name="showcase_blink_back">กันหลับตา: หลัง\nเวลาถ่ายคนอื่น</string>
+    <string name="showcase_blink_all">กันหลับตา: เปิด\nกันภาพหลับตา</string>
+    <string name="showcase_smile_on">ถ่ายเมื่อยิ้ม: เปิด\nยิ้มแล้วถ่ายให้</string>
+    <string name="showcase_smile_off">ถ่ายเมื่อยิ้ม: ปิด\nยิ้มแล้วถ่ายให้</string>
+
+    <!-- Status & Mode Labels -->
+    <string name="mode_auto">โหมด: อัตโนมัติ</string>
+    <string name="mode_manual">โหมด: ถ่ายเอง</string>
+    <string name="camera_front">กล้องหน้า</string>
+    <string name="camera_back">กล้องหลัง</string>
+    <string name="flash_auto">แฟลช: ออโต้</string>
+    <string name="flash_on">แฟลช: เปิด</string>
+    <string name="flash_off">แฟลช: ปิด</string>
+    <string name="btn_capture">ถ่ายรูป</string>
+    <string name="btn_repeat">ฟังซ้ำ</string>
+    <string name="btn_pause_guidance">หยุดนำทาง</string>
+    <string name="btn_resume_guidance">เริ่มนำทาง</string>
+    <string name="btn_voice_premwadee">เสียง: เปรมวดี</string>
+    <string name="btn_voice_niwat">เสียง: นิวัฒน์</string>
+    <string name="btn_voice_system">เสียง: ระบบ</string>
+    <string name="btn_review_photos">รูปล่าสุด</string>
+    <string name="btn_settings">ตั้งค่า</string>
+    <string name="btn_grant_camera">อนุญาตใช้กล้อง</string>
+    <string name="btn_back_save">บันทึกและกลับ</string>
+    <string name="btn_test_stereo">ทดสอบเสียงซ้าย-กลาง-ขวา</string>
+    <string name="btn_test_welcome">ฟังข้อความต้อนรับและเครดิตผู้พัฒนา</string>
+
+    <!-- Review Screen -->
+    <string name="btn_prev_photo">ก่อนหน้า</string>
+    <string name="btn_next_photo">ถัดไป</string>
+    <string name="btn_read_quality">ฟังสรุป</string>
+    <string name="btn_edit_photo">แต่งรูป AI</string>
+    <string name="btn_share_photo">แชร์รูปนี้</string>
+    <string name="btn_delete_photo">ลบรูปนี้</string>
+    <string name="btn_back_camera">กลับหน้ากล้อง</string>
+    <string name="cd_review_photo">ภาพถ่ายที่กำลังตรวจสอบ</string>
+    <string name="review_empty_title">ยังไม่มีรูปภาพ</string>
+    <string name="review_empty_desc">กลับหน้ากล้องเพื่อถ่ายภาพแรกได้เลย</string>
+    <string name="review_share_chooser">แชร์รูปภาพไปยังแอปอื่น</string>
+    <string name="review_delete_confirm_title">ยืนยันการลบรูปภาพ</string>
+    <string name="review_delete_confirm_yes">ลบรูปนี้</string>
+    <string name="review_delete_confirm_no">ยกเลิก</string>
+
+    <!-- AI Photo Editor Screen -->
+    <string name="editor_title">แต่งรูปอัจฉริยะ (AI Photo Editor)</string>
+    <string name="editor_loading">กำลังโหลดและวิเคราะห์รูปด้วยเอไอ กรุณารอสักครู่</string>
+    <string name="btn_ai_auto_enhance">AI แต่งรูปอัตโนมัติ</string>
+    <string name="btn_beauty_off">โหมดบิวตี้: ปิด (แตะเพื่อแต่งบิวตี้ทันที)</string>
+    <string name="btn_beauty_ai">แต่งบิวตี้ AI แล้ว ✓ (แตะเพื่อเปลี่ยนระดับ)</string>
+    <string name="btn_beauty_natural">แต่งบิวตี้ธรรมชาติแล้ว ✓ (แตะเพื่อเปลี่ยนระดับ)</string>
+    <string name="btn_beauty_radiant">แต่งบิวตี้สดใสแล้ว ✓ (แตะเพื่อเปลี่ยนระดับ)</string>
+    <string name="btn_beauty_glam">แต่งบิวตี้จัดเต็มแล้ว ✓ (แตะเพื่อเปลี่ยนระดับ)</string>
+    <string name="btn_cycle_preset">โทนรูป: ต้นฉบับ</string>
+    <string name="btn_smart_crop">ครอป: สัดส่วนเดิม</string>
+    <string name="btn_rotate_left">หมุนซ้าย 90°</string>
+    <string name="btn_rotate_right">หมุนขวา 90°</string>
+    <string name="btn_compare_before">เทียบต้นฉบับ</string>
+    <string name="btn_compare_after">ดูภาพหลังแต่ง</string>
+    <string name="btn_undo">ย้อนกลับ</string>
+    <string name="btn_reset_edit">คืนต้นฉบับ</string>
+    <string name="btn_save_copy">บันทึกเป็นไฟล์ใหม่</string>
+    <string name="btn_share_edited">แชร์รูปที่แต่งแล้ว</string>
+    <string name="btn_editor_back">กลับ</string>
+    <string name="editor_section_fine_tune">ปรับแต่งรายละเอียดภาพ</string>
+    <string name="label_edit_brightness">ความสว่าง</string>
+    <string name="label_edit_sharpness">ความคมชัด</string>
+    <string name="label_edit_saturation">สีสัน</string>
+    <string name="label_edit_skin_smooth">ผิวเนียน</string>
+    <string name="label_edit_bg_blur">หน้าชัดหลังเบลอ (AI)</string>
+    <string name="cd_editor_preview">ภาพตัวอย่างที่กำลังแต่ง</string>
+
+    <!-- Clean Mobile-First Accessibility Descriptions (No external keyboard clutter) -->
+    <string name="cd_mode_button">สลับโหมดการถ่ายภาพระหว่างถ่ายอัตโนมัติและกดถ่ายเอง</string>
+    <string name="cd_camera_button">สลับระหว่างกล้องหน้าและกล้องหลัง</string>
+    <string name="cd_flash_button">สลับโหมดแฟลช อัตโนมัติ เปิด หรือปิด</string>
+    <string name="cd_repeat_button">ฟังสถานะตำแหน่งใบหน้าซ้ำอีกครั้ง</string>
+    <string name="cd_pause_button">หยุดหรือเริ่มระบบเสียงนำทางชั่วคราว</string>
+    <string name="cd_voice_button">สลับเสียงพูด เปรมวดี นิวัฒน์ หรือเสียงระบบ</string>
+    <string name="cd_capture_button">ถ่ายรูป กดเพื่อถ่ายภาพทันที หรือกดปุ่มเพิ่มลดเสียงข้างเครื่อง</string>
+    <string name="cd_review_button">เปิดหน้าดูรูปล่าสุด ฟังสรุปคุณภาพภาพ แต่งรูป แชร์ หรือลบ</string>
+    <string name="cd_settings_button">เปิดหน้าตั้งค่าเสียงและการถ่ายภาพ</string>
+
+    <!-- Initial / Permission Messages -->
+    <string name="status_initializing">กำลังเปิดกล้องและเตรียมระบบเสียงนำทาง</string>
+    <string name="status_welcome">แอปนี้ พัฒนาโดย ก้องกี้ วัฒนา พร้อมนำทางถ่ายภาพแล้ว</string>
+    <string name="status_permission_required">กรุณาอนุญาตการใช้กล้องเพื่อให้แอปช่วยนำทางและถ่ายภาพ</string>
+    <string name="status_paused">หยุดระบบนำทางชั่วคราว แตะเริ่มนำทางเพื่อเปิดอีกครั้ง</string>
+    <string name="status_capturing">กำลังถ่ายภาพ กรุณาถือกล้องนิ่งๆ</string>
+
+    <!-- Settings Headings & Controls -->
+    <string name="section_voice_profile">เสียงพูดภาษาไทยคุณภาพสูง (Neural TTS)</string>
+    <string name="voice_premwadee">เปรมวดี (เสียงผู้หญิง Neural คุณภาพสูง — แนะนำ)</string>
+    <string name="voice_niwat">นิวัฒน์ (เสียงผู้ชาย Neural คุณภาพสูง)</string>
+    <string name="voice_android_system">เสียงระบบ Android (คัดเสียงไทยคุณภาพสูงสุดในเครื่อง)</string>
+
+    <string name="section_smart_capture">ระบบช่วยถ่ายภาพอัจฉริยะ</string>
+    <string name="setting_eye_level_guard">เปิดระบบกันมุมเสย (จัดมุมกล้องระดับสายตาก่อนถ่าย)</string>
+    <string name="desc_eye_level_guard">ช่วยเตือนไม่ให้ถือกล้องช้อนขึ้นจากมุมต่ำ เพื่อให้ได้ภาพระดับสายตาที่เป็นธรรมชาติ</string>
+    <string name="setting_countdown_voice">เปิดเสียงนับถอยหลัง 3-2-1 ก่อนถ่ายอัตโนมัติ</string>
+    <string name="setting_low_light_warning">เปิดแจ้งเตือนเมื่อแสงมืดเกินไป</string>
+    <string name="setting_smile_shutter">โหมดรอให้ยิ้มก่อนถ่าย (Smile Shutter)</string>
+    <string name="desc_smile_shutter">สำหรับผู้ที่ต้องการให้แอปถ่ายภาพให้อัตโนมัติทันทีเมื่อตรวจพบรอยยิ้ม</string>
+    <string name="label_framing_preset">ระยะกรอบรูปที่ต้องการ (จัดองค์ประกอบภาพ)</string>
+    <string name="framing_half_body">ระยะครึ่งตัว — เห็นใบหน้า ไหล่ และช่วงอก/โลโก้เสื้อ (แนะนำ)</string>
+    <string name="framing_close_up">ระยะใกล้ — เน้นใบหน้าชัดเจน เหมาะกับรูปโปรไฟล์</string>
+    <string name="label_blink_guard">ระบบตรวจจับการหลับตา (Blink Guard)</string>
+    <string name="desc_blink_guard">มีไว้ป้องกันไม่ให้ถ่ายติดตอนหลับตา เหมาะสำหรับถ่ายผู้อื่นหรือผู้ที่ลืมตาได้ หากผู้ถ่ายลืมตาไม่ได้ ไม่มีดวงตา หรือใส่แว่นกันแดด แนะนำให้ปิดไว้</string>
+    <string name="blink_guard_off">ปิด (แนะนำ — รองรับผู้ที่ลืมตาไม่ได้และผู้ใส่แว่นกันแดด)</string>
+    <string name="blink_guard_back_only">เปิดเฉพาะกล้องหลัง (สำหรับถ่ายรูปคนอื่น)</string>
+    <string name="blink_guard_always">เปิดทั้งกล้องหน้าและกล้องหลัง</string>
+
+    <string name="section_feedback">ระบบเสียงและการสั่น</string>
+    <string name="section_volumes">ระดับเสียงแยกส่วน</string>
+    <string name="section_capture">ระยะเวลาถ่ายอัตโนมัติ</string>
+
+    <string name="setting_speech_enabled">เปิดเสียงพูดภาษาไทยนำทาง</string>
+    <string name="setting_audio_cues_enabled">เปิดเสียงสัญญาณบี๊บแยกซ้าย-ขวา</string>
+    <string name="setting_haptic_enabled">เปิดระบบสั่นแจ้งเตือน</string>
+    <string name="setting_volume_shutter">ใช้ปุ่มเพิ่มหรือลดเสียงเพื่อถ่ายรูป</string>
+
+    <string name="label_master_volume">ระดับเสียงหลัก</string>
+    <string name="label_tts_volume">ระดับเสียงพูดภาษาไทย</string>
+    <string name="label_cue_volume">ระดับเสียงสัญญาณเอฟเฟกต์</string>
+    <string name="label_speech_rate">ความเร็วเสียงพูด</string>
+    <string name="label_auto_hold">ระยะเวลาถือกล้องนิ่งก่อนถ่ายอัตโนมัติ</string>
+    <string name="hold_1_sec">1.0 วินาที (เร็ว)</string>
+    <string name="hold_1_5_sec">1.5 วินาที</string>
+    <string name="hold_2_sec">2.0 วินาที (นับ 3-2-1 กระชับ)</string>
+    <string name="hold_3_sec">3.0 วินาที (แนะนำ — นับ 3-2-1 เต็มจังหวะ)</string>
+</resources>

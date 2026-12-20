@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.FaceGuideCamera" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/button_primary_bg</item>
+        <item name="colorOnPrimary">@color/button_primary_text</item>
+        <item name="colorSecondary">@color/button_active_bg</item>
+        <item name="android:windowBackground">@color/bg_dark</item>
+        <item name="android:statusBarColor">@color/bg_dark</item>
+        <item name="android:navigationBarColor">@color/bg_dark</item>
+    </style>
+</resources>

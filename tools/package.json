@@ -1,0 +1,9 @@
+{
+  "name": "faceguide-neural-voice-tools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "msedge-tts": "^2.0.4"
+  }
+}

@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark"
+    android:fitsSystemWindows="true">
+
+    <!-- Status Banner (visual display; spoken by our Neural Voice Engine so TalkBack never talks over it) -->
+    <LinearLayout
+        android:id="@+id/statusBanner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/status_idle_bg"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minLines="2"
+            android:text="@string/status_initializing"
+            android:textColor="@color/status_idle_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSubStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Camera Preview Area -->
+    <FrameLayout
+        android:id="@+id/cameraContainer"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#000000"
+        app:layout_constraintBottom_toTopOf="@id/controlsContainer"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/statusBanner">
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/previewView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            app:scaleType="fillCenter" />
+
+        <com.faceguidecamera.app.ui.FaceGuideOverlayView
+            android:id="@+id/faceOverlayView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no" />
+
+        <!-- Front Screen Flash Overlay -->
+        <View
+            android:id="@+id/frontFlashOverlay"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#FFFFFF"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
+        <!-- Permission Prompt Overlay -->
+        <LinearLayout
+            android:id="@+id/permissionContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/bg_dark"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvPermissionMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/status_permission_required"
+                android:textColor="@color/text_primary"
+                android:textSize="18sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnGrantCamera"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_shutter_button"
+                android:focusable="true"
+                android:text="@string/btn_grant_camera"
+                android:textAllCaps="false"
+                android:textColor="@color/button_primary_text"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Clean Mobile-First Control Dock -->
+    <LinearLayout
+        android:id="@+id/controlsContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/surface_dark"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="10dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- Flagship AI Smart Features Showcase Section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:paddingBottom="5dp"
+            android:text="@string/showcase_header"
+            android:textColor="@color/status_aligned_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/aiShowcaseRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnEyeLevel"
+                android:layout_width="0dp"
+                android:layout_height="58dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_showcase_on"
+                android:focusable="true"
+                android:lineSpacingExtra="1dp"
+                android:nextFocusDown="@id/btnToggleMode"
+                android:nextFocusForward="@id/btnBlinkGuard"
+                android:nextFocusRight="@id/btnBlinkGuard"
+                android:paddingHorizontal="4dp"
+                android:text="@string/showcase_eye_level_on"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnBlinkGuard"
+                android:layout_width="0dp"
+                android:layout_height="58dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_showcase_off"
+                android:focusable="true"
+                android:lineSpacingExtra="1dp"
+                android:nextFocusDown="@id/btnSwitchCamera"
+                android:nextFocusForward="@id/btnSmileShutter"
+                android:nextFocusLeft="@id/btnEyeLevel"
+                android:nextFocusRight="@id/btnSmileShutter"
+                android:paddingHorizontal="4dp"
+                android:text="@string/showcase_blink_off"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSmileShutter"
+                android:layout_width="0dp"
+                android:layout_height="58dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_showcase_off"
+                android:focusable="true"
+                android:lineSpacingExtra="1dp"
+                android:nextFocusDown="@id/btnFlash"
+                android:nextFocusForward="@id/btnToggleMode"
+                android:nextFocusLeft="@id/btnBlinkGuard"
+                android:paddingHorizontal="4dp"
+                android:text="@string/showcase_smile_off"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Row 1: Mode, Camera, Flash -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnToggleMode"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_active_button"
+                android:contentDescription="@string/cd_mode_button"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnReviewPhotos"
+                android:nextFocusForward="@id/btnSwitchCamera"
+                android:nextFocusRight="@id/btnSwitchCamera"
+                android:nextFocusUp="@id/btnEyeLevel"
+                android:paddingHorizontal="4dp"
+                android:text="@string/mode_auto"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSwitchCamera"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:contentDescription="@string/cd_camera_button"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnCapture"
+                android:nextFocusForward="@id/btnFlash"
+                android:nextFocusLeft="@id/btnToggleMode"
+                android:nextFocusRight="@id/btnFlash"
+                android:nextFocusUp="@id/btnBlinkGuard"
+                android:paddingHorizontal="4dp"
+                android:text="@string/camera_front"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnFlash"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:contentDescription="@string/cd_flash_button"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnSettings"
+                android:nextFocusForward="@id/btnReviewPhotos"
+                android:nextFocusLeft="@id/btnSwitchCamera"
+                android:nextFocusUp="@id/btnSmileShutter"
+                android:paddingHorizontal="4dp"
+                android:text="@string/flash_auto"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Row 2: Hero Shutter Dock (Gallery | Big Shutter | Settings) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnReviewPhotos"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:contentDescription="@string/cd_review_button"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnRepeat"
+                android:nextFocusForward="@id/btnCapture"
+                android:nextFocusRight="@id/btnCapture"
+                android:nextFocusUp="@id/btnToggleMode"
+                android:paddingHorizontal="4dp"
+                android:text="@string/btn_review_photos"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnCapture"
+                android:layout_width="0dp"
+                android:layout_height="70dp"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1.55"
+                android:background="@drawable/bg_shutter_button"
+                android:contentDescription="@string/cd_capture_button"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnPauseGuidance"
+                android:nextFocusForward="@id/btnSettings"
+                android:nextFocusLeft="@id/btnReviewPhotos"
+                android:nextFocusRight="@id/btnSettings"
+                android:nextFocusUp="@id/btnSwitchCamera"
+                android:text="@string/btn_capture"
+                android:textAllCaps="false"
+                android:textColor="@color/button_primary_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSettings"
+                android:layout_width="0dp"
+                android:layout_height="60dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:contentDescription="@string/cd_settings_button"
+                android:focusable="true"
+                android:nextFocusDown="@id/btnPauseGuidance"
+                android:nextFocusForward="@id/btnRepeat"
+                android:nextFocusLeft="@id/btnCapture"
+                android:nextFocusUp="@id/btnFlash"
+                android:paddingHorizontal="4dp"
+                android:text="@string/btn_settings"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Row 3: Quick Voice Guidance Controls -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnRepeat"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:contentDescription="@string/cd_repeat_button"
+                android:focusable="true"
+                android:nextFocusForward="@id/btnPauseGuidance"
+                android:nextFocusRight="@id/btnPauseGuidance"
+                android:nextFocusUp="@id/btnReviewPhotos"
+                android:paddingHorizontal="6dp"
+                android:text="@string/btn_repeat"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPauseGuidance"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:contentDescription="@string/cd_pause_button"
+                android:focusable="true"
+                android:nextFocusForward="@id/btnEyeLevel"
+                android:nextFocusLeft="@id/btnRepeat"
+                android:nextFocusUp="@id/btnCapture"
+                android:paddingHorizontal="6dp"
+                android:text="@string/btn_pause_guidance"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
