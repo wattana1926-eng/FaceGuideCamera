@@ -13,7 +13,8 @@ data class AiPhotoDiagnostics(
     val backgroundLuma: Float,
     val sharpnessScore: Float,
     val colorCastWarmth: Float,
-    val hasPersonMask: Boolean
+    val hasPersonMask: Boolean,
+    val tiltResult: ImageTiltResult = ImageTiltResult()
 ) {
     // Unified, realistic thresholds matching PhotoQualityReport so Review & AI Editor always agree!
     val isBacklit: Boolean
@@ -28,8 +29,26 @@ data class AiPhotoDiagnostics(
     val headRollDegrees: Float
         get() = primaryFace?.headEulerAngleZ ?: 0f
 
+    /**
+     * Unified clockwise tilt angle from Dual-Engine Detector (Face Mesh Eyes + Scene Horizon),
+     * with backward-compatible fallback to ML Kit headEulerAngleZ.
+     */
+    val effectiveTiltResult: ImageTiltResult
+        get() = when {
+            tiltResult.source != TiltSource.NONE -> tiltResult
+            abs(headRollDegrees) in 3f..26f -> ImageTiltResult(
+                tiltDegrees = -headRollDegrees,
+                confidence = 0.75f,
+                source = TiltSource.FACE_POSE
+            )
+            else -> ImageTiltResult()
+        }
+
     val isTilted: Boolean
-        get() = abs(headRollDegrees) in 9f..20f
+        get() = effectiveTiltResult.isTilted
+
+    val recommendedStraightenDegrees: Float
+        get() = effectiveTiltResult.correctionDegrees
 
     val isSlightlySoft: Boolean
         get() = sharpnessScore in 0.1f..8.5f
@@ -55,15 +74,20 @@ data class AiPhotoDiagnostics(
             parts.add("รูปคมชัด")
         }
 
-        if (isTilted) {
-            parts.add("รูปนี้เอียงเล็กน้อย")
+        val tilt = effectiveTiltResult
+        if (tilt.isTilted) {
+            parts.add(tilt.describeThai())
         }
 
         if (hasPersonMask) {
             parts.add("แยกพื้นหลังชัด ทำหน้าชัดหลังเบลอได้")
         }
 
-        parts.add("แนะนำให้กดปุ่มเอไอแต่งภาพอัตโนมัติ")
+        if (tilt.isTilted) {
+            parts.add("สามารถกดปุ่มปรับรูปให้ตรง หรือกดปุ่มเอไอแต่งรูปอัตโนมัติได้เลย")
+        } else {
+            parts.add("แนะนำให้กดปุ่มเอไอแต่งรูปอัตโนมัติ")
+        }
         return parts.joinToString(separator = " ")
     }
 
@@ -91,8 +115,9 @@ data class AiPhotoDiagnostics(
             clips.add(VoiceClip.Q_SHARP_GOOD)
         }
 
-        if (isTilted) {
-            clips.add(VoiceClip.ED_DIAG_TILTED)
+        val tilt = effectiveTiltResult
+        if (tilt.isTilted) {
+            clips.add(if (tilt.isTiltedRight) VoiceClip.ED_DIAG_TILT_RIGHT else VoiceClip.ED_DIAG_TILT_LEFT)
         }
 
         if (hasPersonMask) {
@@ -196,8 +221,9 @@ object AiPhotoAdvisor {
         }
 
         if (diag.isTilted) {
-            straightenDeg = (-diag.headRollDegrees * 0.75f).coerceIn(-12f, 12f)
-            changes.add("ปรับองศาให้ตั้งตรง")
+            straightenDeg = diag.recommendedStraightenDegrees
+            val mag = diag.effectiveTiltResult.roundedMagnitudeDegrees
+            changes.add("ปรับองศาให้ตั้งตรง ($mag องศา)")
             clips.add(VoiceClip.ED_FIX_STRAIGHT)
         }
 

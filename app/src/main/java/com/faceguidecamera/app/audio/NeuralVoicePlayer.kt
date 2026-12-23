@@ -156,7 +156,14 @@ enum class VoiceClip(
     PHONE_TILT_LEFT(R.raw.voice_f_phone_tilt_left, R.raw.voice_m_phone_tilt_left, "มือถือเอียงซ้าย ปรับเครื่องให้ตั้งตรง"),
     PHONE_TILT_RIGHT(R.raw.voice_f_phone_tilt_right, R.raw.voice_m_phone_tilt_right, "มือถือเอียงขวา ปรับเครื่องให้ตั้งตรง"),
     FRAMING_HALF_BODY(R.raw.voice_f_framing_half_body, R.raw.voice_m_framing_half_body, "ตั้งกรอบรูปครึ่งตัว เห็นใบหน้าและช่วงอกแล้ว"),
-    FRAMING_CLOSE_UP(R.raw.voice_f_framing_close_up, R.raw.voice_m_framing_close_up, "ตั้งกรอบรูประยะใกล้ เน้นใบหน้าชัดเจนแล้ว");
+    FRAMING_CLOSE_UP(R.raw.voice_f_framing_close_up, R.raw.voice_m_framing_close_up, "ตั้งกรอบรูประยะใกล้ เน้นใบหน้าชัดเจนแล้ว"),
+    // v9.0 Gallery Import & Dual-Engine Auto-Straighten
+    GALLERY_PICK_OPEN(R.raw.voice_f_gallery_pick_open, R.raw.voice_m_gallery_pick_open, "เปิดแกลเลอรี เลือกรูปที่ต้องการนำมาแต่งได้เลย"),
+    ED_DIAG_TILT_LEFT(R.raw.voice_f_ed_diag_tilt_left, R.raw.voice_m_ed_diag_tilt_left, "รูปนี้เอียงซ้าย สามารถกดปุ่มปรับรูปให้ตรงได้"),
+    ED_DIAG_TILT_RIGHT(R.raw.voice_f_ed_diag_tilt_right, R.raw.voice_m_ed_diag_tilt_right, "รูปนี้เอียงขวา สามารถกดปุ่มปรับรูปให้ตรงได้"),
+    ED_STRAIGHTEN_DONE(R.raw.voice_f_ed_straighten_done, R.raw.voice_m_ed_straighten_done, "ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว ถ้าพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลย"),
+    ED_STRAIGHTEN_ALREADY_OK(R.raw.voice_f_ed_straighten_already_ok, R.raw.voice_m_ed_straighten_already_ok, "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่ต้องปรับองศา"),
+    ED_STRAIGHTEN_REVERTED(R.raw.voice_f_ed_straighten_reverted, R.raw.voice_m_ed_straighten_reverted, "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้ว");
 
     fun rawResFor(profile: VoiceProfile): Int? = when (profile) {
         VoiceProfile.PREMWADEE_NEURAL -> femaleResId

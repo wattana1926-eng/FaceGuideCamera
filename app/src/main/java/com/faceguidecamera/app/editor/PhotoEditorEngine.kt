@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -52,10 +53,12 @@ data class EditVerificationMetrics(
     val meanPixelDelta: Float,
     val faceBrightnessDeltaPct: Int,
     val bokehApplied: Boolean,
-    val beautyApplied: Boolean
+    val beautyApplied: Boolean,
+    val straightenedApplied: Boolean = false
 ) {
     fun formatThaiBadge(): String {
         val parts = mutableListOf<String>()
+        if (straightenedApplied) parts.add("ปรับรูปตรงแล้ว")
         if (faceBrightnessDeltaPct >= 3) parts.add("ใบหน้าสว่างขึ้น +$faceBrightnessDeltaPct%")
         else if (faceBrightnessDeltaPct <= -3) parts.add("ลดแสง $faceBrightnessDeltaPct%")
         if (beautyApplied) parts.add("บิวตี้ 468 จุดทำงานแล้ว")
@@ -119,6 +122,7 @@ class PhotoEditorEngine(private val context: Context) {
 
         val primaryFace = faces.maxByOrNull { it.area }
         val stats = analyzeImageStats(bitmap, primaryFace, maskArray, maskW, maskH)
+        val tiltResult = ImageTiltDetector.detectFromBitmap(bitmap, meshGeom, primaryFace)
 
         val diagnostics = AiPhotoDiagnostics(
             faceCount = max(faces.size, if (meshGeom != null) 1 else 0),
@@ -128,7 +132,8 @@ class PhotoEditorEngine(private val context: Context) {
             backgroundLuma = stats.backgroundLuma,
             sharpnessScore = stats.sharpness,
             colorCastWarmth = stats.warmthCast,
-            hasPersonMask = maskArray != null && stats.personCoverage in 0.02f..0.96f
+            hasPersonMask = maskArray != null && stats.personCoverage in 0.02f..0.96f,
+            tiltResult = tiltResult
         )
 
         LoadedPhotoContext(
@@ -206,7 +211,8 @@ class PhotoEditorEngine(private val context: Context) {
             meanPixelDelta = meanDelta,
             faceBrightnessDeltaPct = brightPct,
             bokehApplied = params.backgroundBlur > 0 && photoCtx.personMask != null,
-            beautyApplied = !beautyStrengths.isEmpty() && (photoCtx.faceMeshGeometry != null || photoCtx.diagnostics.primaryFace != null)
+            beautyApplied = !beautyStrengths.isEmpty() && (photoCtx.faceMeshGeometry != null || photoCtx.diagnostics.primaryFace != null),
+            straightenedApplied = abs(params.autoStraightenDegrees) >= 1.0f
         )
     }
 
@@ -462,8 +468,8 @@ class PhotoEditorEngine(private val context: Context) {
         val w = src.width
         val h = src.height
         val rad = Math.toRadians(abs(degrees).toDouble())
-        val scale = (cos(rad) + sin(rad) * max(w.toDouble() / h, h.toDouble() / w)).toFloat()
-            .coerceIn(1.02f, 1.35f)
+        val scale = ((cos(rad) + sin(rad) * max(w.toDouble() / h, h.toDouble() / w)) * 1.006).toFloat()
+            .coerceIn(1.01f, 1.65f)
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val matrix = Matrix().apply {
@@ -472,7 +478,8 @@ class PhotoEditorEngine(private val context: Context) {
             postScale(scale, scale)
             postTranslate(w / 2f, h / 2f)
         }
-        canvas.drawBitmap(src, matrix, null)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(src, matrix, paint)
         return out
     }
 

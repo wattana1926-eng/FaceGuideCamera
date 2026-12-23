@@ -89,6 +89,10 @@
     <string name="cd_capture_button">ถ่ายรูป กดเพื่อถ่ายภาพทันที หรือกดปุ่มเพิ่มลดเสียงข้างเครื่อง</string>
     <string name="cd_review_button">เปิดหน้าดูรูปล่าสุด ฟังสรุปคุณภาพภาพ แต่งรูป แชร์ หรือลบ</string>
     <string name="cd_settings_button">เปิดหน้าตั้งค่าเสียงและการถ่ายภาพ</string>
+    <string name="btn_pick_gallery_main">แต่งจากแกลเลอรี</string>
+    <string name="btn_pick_gallery_review">เลือกรูปจากแกลเลอรีมาแต่ง (AI)</string>
+    <string name="cd_pick_gallery">เลือกรูปจากแกลเลอรีในเครื่องเข้ามาตรวจความเอียงและแต่งรูปด้วยเอไอ</string>
+    <string name="btn_auto_straighten_default">ปรับรูปให้ตรงอัตโนมัติ</string>
 
     <!-- Initial / Permission Messages -->
     <string name="status_initializing">กำลังเปิดกล้องและเตรียมระบบเสียงนำทาง</string>

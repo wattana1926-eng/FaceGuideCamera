@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -55,6 +56,22 @@ class PhotoReviewActivity : AppCompatActivity() {
     }
 
     private var firstLoadDone = false
+
+    private val pickGalleryPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            openEditorWithGalleryUri(uri)
+        }
+    }
+
+    private val fallbackGalleryPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            openEditorWithGalleryUri(uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -116,6 +133,7 @@ class PhotoReviewActivity : AppCompatActivity() {
         binding.btnNextPhoto.setOnClickListener { showNextPhoto() }
         binding.btnReadQuality.setOnClickListener { speakCurrentPhotoReport() }
         binding.btnEditPhoto.setOnClickListener { openEditorForCurrentPhoto() }
+        binding.btnPickGallery.setOnClickListener { openGalleryPickerForEditor() }
         binding.btnSharePhoto.setOnClickListener { shareCurrentPhoto() }
         binding.btnDeletePhoto.setOnClickListener { confirmDeleteCurrentPhoto() }
         binding.btnReviewBack.setOnClickListener { finish() }
@@ -244,7 +262,31 @@ class PhotoReviewActivity : AppCompatActivity() {
         val item = photos.getOrNull(currentIndex) ?: return
         audioEngine.stopSpeechNow()
         val intent = Intent(this, PhotoEditorActivity::class.java).apply {
+            data = item.uri
             putExtra(PhotoEditorActivity.EXTRA_PHOTO_URI, item.uri.toString())
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(intent)
+    }
+
+    private fun openGalleryPickerForEditor() {
+        audioEngine.announceClip(VoiceClip.GALLERY_PICK_OPEN, playTone = true)
+        try {
+            pickGalleryPhotoLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } catch (_: Throwable) {
+            fallbackGalleryPhotoLauncher.launch("image/*")
+        }
+    }
+
+    private fun openEditorWithGalleryUri(uri: Uri) {
+        audioEngine.stopSpeechNow()
+        val intent = Intent(this, PhotoEditorActivity::class.java).apply {
+            data = uri
+            putExtra(PhotoEditorActivity.EXTRA_PHOTO_URI, uri.toString())
+            putExtra(PhotoEditorActivity.EXTRA_FROM_GALLERY, true)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(intent)
     }
@@ -329,6 +371,10 @@ class PhotoReviewActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_E -> {
                 openEditorForCurrentPhoto()
+                return true
+            }
+            KeyEvent.KEYCODE_O -> {
+                openGalleryPickerForEditor()
                 return true
             }
             KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_SPACE -> {

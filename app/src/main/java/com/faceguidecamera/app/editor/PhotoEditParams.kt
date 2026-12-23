@@ -135,8 +135,8 @@ data class PhotoEditParams(
         if (sharpness > 0) items.add("เพิ่มความคมชัด $sharpness เปอร์เซ็นต์")
         if (skinSmooth > 0) items.add("ปรับผิวเนียน $skinSmooth เปอร์เซ็นต์")
         if (backgroundBlur > 0) items.add("เบลอพื้นหลัง $backgroundBlur เปอร์เซ็นต์")
-        if (kotlin.math.abs(autoStraightenDegrees) >= 1f) items.add("ปรับภาพให้ตั้งตรงแล้ว")
-        if (rotationSteps90 % 4 != 0) items.add("หมุนภาพ ${(rotationSteps90 % 4) * 90} องศา")
+        if (kotlin.math.abs(autoStraightenDegrees) >= 1f) items.add("ปรับรูปให้ตั้งตรงแล้ว")
+        if (rotationSteps90 % 4 != 0) items.add("หมุนรูป ${(rotationSteps90 % 4) * 90} องศา")
         if (cropAspect != CropAspect.ORIGINAL) items.add("ครอปแบบ${cropAspect.displayNameThai}")
         return items.joinToString(separator = " ")
     }

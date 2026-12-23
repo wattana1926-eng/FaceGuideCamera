@@ -152,6 +152,13 @@ const FEMALE_PHRASES = {
   // v8.0 Framing Presets (Female)
   framing_half_body: "ตั้งกรอบรูปครึ่งตัว เห็นใบหน้าและช่วงอกแล้วค่ะ",
   framing_close_up: "ตั้งกรอบรูประยะใกล้ เน้นใบหน้าชัดเจนแล้วค่ะ",
+  // v9.0 Gallery Import & Dual-Engine Auto-Straighten (Female)
+  gallery_pick_open: "เปิดแกลเลอรี เลือกรูปที่ต้องการนำมาแต่งได้เลยค่ะ",
+  ed_diag_tilt_left: "รูปนี้เอียงซ้าย สามารถกดปุ่มปรับรูปให้ตรงได้ค่ะ",
+  ed_diag_tilt_right: "รูปนี้เอียงขวา สามารถกดปุ่มปรับรูปให้ตรงได้ค่ะ",
+  ed_straighten_done: "ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว ถ้าพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลยค่ะ",
+  ed_straighten_already_ok: "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่ต้องปรับองศาค่ะ",
+  ed_straighten_reverted: "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้วค่ะ",
 };
 
 const MALE_PHRASES = {
@@ -224,6 +231,13 @@ const MALE_PHRASES = {
   // v8.0 Framing Presets (Male)
   framing_half_body: "ตั้งกรอบรูปครึ่งตัว เห็นใบหน้าและช่วงอกแล้วครับ",
   framing_close_up: "ตั้งกรอบรูประยะใกล้ เน้นใบหน้าชัดเจนแล้วครับ",
+  // v9.0 Gallery Import & Dual-Engine Auto-Straighten (Male)
+  gallery_pick_open: "เปิดแกลเลอรี เลือกรูปที่ต้องการนำมาแต่งได้เลยครับ",
+  ed_diag_tilt_left: "รูปนี้เอียงซ้าย สามารถกดปุ่มปรับรูปให้ตรงได้ครับ",
+  ed_diag_tilt_right: "รูปนี้เอียงขวา สามารถกดปุ่มปรับรูปให้ตรงได้ครับ",
+  ed_straighten_done: "ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว ถ้าพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลยครับ",
+  ed_straighten_already_ok: "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่ต้องปรับองศาครับ",
+  ed_straighten_reverted: "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้วครับ",
 };
 
 function sleep(ms) {

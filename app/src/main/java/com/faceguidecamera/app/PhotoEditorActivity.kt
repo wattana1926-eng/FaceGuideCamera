@@ -25,6 +25,8 @@ import com.faceguidecamera.app.editor.PhotoPreset
 import com.faceguidecamera.app.settings.AppSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 class PhotoEditorActivity : AppCompatActivity() {
 
@@ -54,9 +56,9 @@ class PhotoEditorActivity : AppCompatActivity() {
         editorEngine = PhotoEditorEngine(this)
 
         val uriStr = intent.getStringExtra(EXTRA_PHOTO_URI)
-        val photoUri = uriStr?.let { Uri.parse(it) }
+        val photoUri = intent.data ?: uriStr?.let { Uri.parse(it) }
         if (photoUri == null) {
-            audioEngine.announceError("ไม่พบรูปภาพที่ต้องการแต่ง")
+            audioEngine.announceError("ไม่พบรูปที่ต้องการแต่ง")
             finish()
             return
         }
@@ -90,6 +92,7 @@ class PhotoEditorActivity : AppCompatActivity() {
     private fun setupControls() {
         binding.btnAiAutoEnhance.setOnClickListener { runAiAutoEnhance() }
         binding.btnBeautyMode.setOnClickListener { cycleBeautyMode() }
+        binding.btnAutoStraighten.setOnClickListener { toggleAutoStraighten() }
         binding.btnCyclePreset.setOnClickListener { cyclePreset() }
         binding.btnSmartCrop.setOnClickListener { cycleSmartCrop() }
         binding.btnRotateLeft.setOnClickListener { rotateImage(-1) }
@@ -290,6 +293,44 @@ class PhotoEditorActivity : AppCompatActivity() {
         }
     }
 
+    private fun toggleAutoStraighten() {
+        val ctx = photoContext ?: return
+        val tilt = ctx.diagnostics.effectiveTiltResult
+
+        if (abs(currentParams.autoStraightenDegrees) >= 0.5f) {
+            pushUndoState()
+            showingBeforeOriginal = false
+            currentParams = currentParams.copy(autoStraightenDegrees = 0f, isAiAutoEnhanced = false)
+            syncUiWithParams()
+            audioEngine.playActionToneOnly()
+            renderCurrentParams {
+                binding.tvEditorStatus.text = VoiceClip.ED_STRAIGHTEN_REVERTED.fallbackText
+                audioEngine.announceEditAppliedClip(VoiceClip.ED_STRAIGHTEN_REVERTED)
+            }
+            return
+        }
+
+        if (!tilt.isTilted) {
+            binding.tvEditorStatus.text = VoiceClip.ED_STRAIGHTEN_ALREADY_OK.fallbackText
+            audioEngine.announceClip(VoiceClip.ED_STRAIGHTEN_ALREADY_OK, playTone = true)
+            return
+        }
+
+        pushUndoState()
+        showingBeforeOriginal = false
+        val correctionDeg = tilt.correctionDegrees
+        currentParams = currentParams.copy(autoStraightenDegrees = correctionDeg)
+        syncUiWithParams()
+        audioEngine.playActionToneOnly()
+        val mag = tilt.roundedMagnitudeDegrees
+        val dir = if (tilt.isTiltedRight) "เอียงขวา" else "เอียงซ้าย"
+        binding.tvEditorStatus.text = "กำลังปรับรูปให้ตั้งตรง (แก้$dir $mag°)..."
+        renderCurrentParams { metrics ->
+            binding.tvEditorStatus.text = "ปรับรูปให้ตั้งตรงแล้ว (แก้$dir $mag°)" + metrics.formatThaiBadge()
+            audioEngine.announceEditAppliedClip(VoiceClip.ED_STRAIGHTEN_DONE)
+        }
+    }
+
     private fun cyclePreset() {
         if (photoContext == null) return
         pushUndoState()
@@ -477,6 +518,31 @@ class PhotoEditorActivity : AppCompatActivity() {
         } else {
             "ตอนนี้แต่งบิวตี้แบบ ${currentParams.beautyMode.displayNameThai} ลงบนรูปนี้แล้ว ${currentParams.beautyMode.descriptionThai} หากพอใจแล้วกดปุ่มบันทึกเป็นไฟล์ใหม่ได้เลย หรือแตะปุ่มนี้เพื่อเปลี่ยนระดับ"
         }
+
+        val tilt = photoContext?.diagnostics?.effectiveTiltResult
+        val appliedDeg = abs(currentParams.autoStraightenDegrees).roundToInt()
+        when {
+            abs(currentParams.autoStraightenDegrees) >= 0.5f -> {
+                binding.btnAutoStraighten.text = "ปรับรูปตรงแล้ว (แก้เอียง ${appliedDeg}°) — แตะเพื่อคืนค่า"
+                binding.btnAutoStraighten.setBackgroundResource(R.drawable.bg_showcase_on)
+                binding.btnAutoStraighten.contentDescription =
+                    "ตอนนี้ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว โดยแก้ความเอียงประมาณ $appliedDeg องศา หากพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลย หรือแตะปุ่มนี้เพื่อคืนองศาเดิม"
+            }
+            tilt != null && tilt.isTilted -> {
+                val dir = if (tilt.isTiltedRight) "เอียงขวา" else "เอียงซ้าย"
+                val mag = tilt.roundedMagnitudeDegrees
+                binding.btnAutoStraighten.text = "ปรับรูปให้ตรง ($dir $mag°)"
+                binding.btnAutoStraighten.setBackgroundResource(R.drawable.bg_active_button)
+                binding.btnAutoStraighten.contentDescription =
+                    "ปรับรูปให้ตรงอัตโนมัติ ตรวจพบว่ารูปนี้${dir}ประมาณ $mag องศา แตะปุ่มนี้เพื่อหมุนปรับรูปให้ตั้งตรงไร้ขอบดำทันที"
+            }
+            else -> {
+                binding.btnAutoStraighten.text = "รูปตั้งตรงแล้ว (0°)"
+                binding.btnAutoStraighten.setBackgroundResource(R.drawable.bg_showcase_off)
+                binding.btnAutoStraighten.contentDescription =
+                    "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่จำเป็นต้องปรับองศา"
+            }
+        }
         binding.btnCyclePreset.text = "โทน: ${currentParams.preset.displayNameThai}"
         binding.btnCyclePreset.contentDescription = if (currentParams.preset == com.faceguidecamera.app.editor.PhotoPreset.ORIGINAL) {
             "โทนรูป ต้นฉบับ แตะเพื่อใส่โทนสีลงบนรูปทันที"
@@ -546,6 +612,7 @@ class PhotoEditorActivity : AppCompatActivity() {
     private fun setControlsEnabled(enabled: Boolean) {
         binding.btnAiAutoEnhance.isEnabled = enabled
         binding.btnBeautyMode.isEnabled = enabled
+        binding.btnAutoStraighten.isEnabled = enabled
         binding.btnCyclePreset.isEnabled = enabled
         binding.btnSmartCrop.isEnabled = enabled
         binding.btnRotateLeft.isEnabled = enabled
@@ -608,6 +675,10 @@ class PhotoEditorActivity : AppCompatActivity() {
                 cycleBeautyMode()
                 return true
             }
+            KeyEvent.KEYCODE_L -> {
+                toggleAutoStraighten()
+                return true
+            }
             KeyEvent.KEYCODE_T -> {
                 cyclePreset()
                 return true
@@ -661,5 +732,6 @@ class PhotoEditorActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_PHOTO_URI = "extra_photo_uri"
+        const val EXTRA_FROM_GALLERY = "extra_from_gallery"
     }
 }

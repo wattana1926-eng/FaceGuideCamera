@@ -11,6 +11,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -50,6 +51,22 @@ class MainActivity : AppCompatActivity() {
 
     private var latestFrameAnalysis: FrameAnalysis? = null
     private var latestGuidanceResult: FaceGuidanceResult? = null
+
+    private val pickGalleryPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            openEditorWithGalleryUri(uri)
+        }
+    }
+
+    private val fallbackGalleryPhotoLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            openEditorWithGalleryUri(uri)
+        }
+    }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -157,9 +174,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnCapture.setOnClickListener { triggerPhotoCapture(isAuto = false) }
         binding.btnSettings.setOnClickListener { openSettings() }
 
-        // Quick Voice Guidance Controls
+        // Quick Voice Guidance & Gallery Editor Controls
         binding.btnRepeat.setOnClickListener { audioEngine.repeatLastGuidance() }
         binding.btnPauseGuidance.setOnClickListener { toggleGuidancePause() }
+        binding.btnPickGallery.setOnClickListener { openGalleryPickerForEditor() }
     }
 
     private fun ensurePermissionsAndStart() {
@@ -479,6 +497,28 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, PhotoReviewActivity::class.java))
     }
 
+    private fun openGalleryPickerForEditor() {
+        audioEngine.announceClip(VoiceClip.GALLERY_PICK_OPEN, playTone = true)
+        try {
+            pickGalleryPhotoLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } catch (_: Throwable) {
+            fallbackGalleryPhotoLauncher.launch("image/*")
+        }
+    }
+
+    private fun openEditorWithGalleryUri(uri: android.net.Uri) {
+        audioEngine.stopSpeechNow()
+        val intent = Intent(this, PhotoEditorActivity::class.java).apply {
+            data = uri
+            putExtra(PhotoEditorActivity.EXTRA_PHOTO_URI, uri.toString())
+            putExtra(PhotoEditorActivity.EXTRA_FROM_GALLERY, true)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(intent)
+    }
+
     private fun openSettings() {
         audioEngine.stopSpeechNow()
         startActivity(Intent(this, SettingsActivity::class.java))
@@ -648,6 +688,10 @@ class MainActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_G -> {
                 openPhotoReview()
+                return true
+            }
+            KeyEvent.KEYCODE_O -> {
+                openGalleryPickerForEditor()
                 return true
             }
             KeyEvent.KEYCODE_R -> {

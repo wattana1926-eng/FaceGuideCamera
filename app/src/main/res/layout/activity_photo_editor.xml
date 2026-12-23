@@ -112,6 +112,20 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+            <!-- Dual-Engine Tilt Detection & Auto-Straighten Button -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnAutoStraighten"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_showcase_off"
+                android:focusable="true"
+                android:text="@string/btn_auto_straighten_default"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
             <!-- Preset & Smart Crop -->
             <LinearLayout
                 android:layout_width="match_parent"
