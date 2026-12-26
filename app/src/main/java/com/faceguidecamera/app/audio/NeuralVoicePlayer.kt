@@ -163,7 +163,44 @@ enum class VoiceClip(
     ED_DIAG_TILT_RIGHT(R.raw.voice_f_ed_diag_tilt_right, R.raw.voice_m_ed_diag_tilt_right, "รูปนี้เอียงขวา สามารถกดปุ่มปรับรูปให้ตรงได้"),
     ED_STRAIGHTEN_DONE(R.raw.voice_f_ed_straighten_done, R.raw.voice_m_ed_straighten_done, "ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว ถ้าพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลย"),
     ED_STRAIGHTEN_ALREADY_OK(R.raw.voice_f_ed_straighten_already_ok, R.raw.voice_m_ed_straighten_already_ok, "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่ต้องปรับองศา"),
-    ED_STRAIGHTEN_REVERTED(R.raw.voice_f_ed_straighten_reverted, R.raw.voice_m_ed_straighten_reverted, "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้ว");
+    ED_STRAIGHTEN_REVERTED(R.raw.voice_f_ed_straighten_reverted, R.raw.voice_m_ed_straighten_reverted, "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้ว"),
+    // v10.0 Object/Food Mode & Landscape/Scenery Mode
+    SUBJECT_PORTRAIT(R.raw.voice_f_subject_portrait, R.raw.voice_m_subject_portrait, "โหมดถ่ายบุคคล พร้อมนำทางจัดตำแหน่งใบหน้าแล้ว"),
+    SUBJECT_OBJECT_FOOD(R.raw.voice_f_subject_object_food, R.raw.voice_m_subject_object_food, "โหมดถ่ายอาหารและสิ่งของ สลับเป็นกล้องหลังแล้ว หันกล้องไปที่วัตถุช้าๆ"),
+    SUBJECT_LANDSCAPE(R.raw.voice_f_subject_landscape, R.raw.voice_m_subject_landscape, "โหมดถ่ายวิวและสถานที่ สลับเป็นกล้องหลังมุมกว้างแล้ว ถือเครื่องให้ตรงระดับสายตา"),
+    FOOD_ANGLE_45(R.raw.voice_f_food_angle_45, R.raw.voice_m_food_angle_45, "เลือกมุมถ่ายอาหารเฉียงสี่สิบห้าองศาแล้ว"),
+    FOOD_ANGLE_90(R.raw.voice_f_food_angle_90, R.raw.voice_m_food_angle_90, "เลือกมุมถ่ายอาหารมุมท็อปเก้าสิบองศา วางมือถือขนานพื้นโต๊ะ"),
+    OBJ_NO_OBJECT(R.raw.voice_f_obj_no_object, R.raw.voice_m_obj_no_object, "ไม่พบสิ่งของหรืออาหาร ลองเล็งกล้องไปที่วัตถุช้าๆ"),
+    OBJ_TOO_CLOSE(R.raw.voice_f_obj_too_close, R.raw.voice_m_obj_too_close, "อยู่ใกล้เกินไป ยกกล้องออกห่างอีกนิดเพื่อให้เห็นครบทั้งชิ้น"),
+    OBJ_TOO_FAR(R.raw.voice_f_obj_too_far, R.raw.voice_m_obj_too_far, "วัตถุอยู่ไกลไป ขยับกล้องเข้าไปใกล้ขึ้นเล็กน้อย"),
+    OBJ_TILT_DOWN(R.raw.voice_f_obj_tilt_down, R.raw.voice_m_obj_tilt_down, "ก้มกล้องลงอีกนิดให้ได้มุมถ่ายอาหารสี่สิบห้าองศา"),
+    OBJ_TILT_UP(R.raw.voice_f_obj_tilt_up, R.raw.voice_m_obj_tilt_up, "เงยกล้องขึ้นเล็กน้อยให้ได้มุมเฉียงสี่สิบห้าองศา"),
+    OBJ_FLATTEN_90(R.raw.voice_f_obj_flatten_90, R.raw.voice_m_obj_flatten_90, "วางมือถือให้ขนานกับพื้นโต๊ะสำหรับมุมท็อป"),
+    OBJ_ALIGNED_MANUAL(R.raw.voice_f_obj_aligned_manual, R.raw.voice_m_obj_aligned_manual, "จัดกรอบวัตถุตรงสวยงามแล้ว กดปุ่มถ่ายรูปได้เลย"),
+    LENS_BLOCKED(R.raw.voice_f_lens_blocked, R.raw.voice_m_lens_blocked, "อาจมีสิ่งกีดขวางบังเลนส์หรือมืดเกินไป ลองขยับหามุมเปิดโล่ง"),
+    LAND_TOO_HIGH(R.raw.voice_f_land_too_high, R.raw.voice_m_land_too_high, "กล้องเงยขึ้นฟ้ามากเกินไป ลดมุมกล้องลงระดับสายตา"),
+    LAND_TOO_LOW(R.raw.voice_f_land_too_low, R.raw.voice_m_land_too_low, "กล้องก้มลงพื้นมากเกินไป ยกมุมกล้องขึ้นระดับสายตา"),
+    LAND_HOLD_STILL(R.raw.voice_f_land_hold_still, R.raw.voice_m_land_hold_still, "ถือกล้องให้นิ่งสักครู่ กำลังวัดระดับน้ำและโฟกัสวิว"),
+    LAND_ALIGNED_MANUAL(R.raw.voice_f_land_aligned_manual, R.raw.voice_m_land_aligned_manual, "ระดับน้ำตรงและวิวคมชัดแล้ว กดปุ่มถ่ายรูปได้เลย"),
+    SCENE_SKY_NATURE(R.raw.voice_f_scene_sky_nature, R.raw.voice_m_scene_sky_nature, "เห็นวิวท้องฟ้าและธรรมชาติ"),
+    SCENE_WATER(R.raw.voice_f_scene_water, R.raw.voice_m_scene_water, "เห็นวิวผืนน้ำหรือทะเล"),
+    SCENE_BUILDING(R.raw.voice_f_scene_building, R.raw.voice_m_scene_building, "เห็นวิวอาคารและสถานที่"),
+    SCENE_INDOOR(R.raw.voice_f_scene_indoor, R.raw.voice_m_scene_indoor, "เห็นบรรยากาศภายในอาคาร"),
+    SCENE_FOOD(R.raw.voice_f_scene_food, R.raw.voice_m_scene_food, "เห็นอาหารและเครื่องดื่ม"),
+    // v10.1 Subject-aware Photo Summary & AI Image Description
+    Q_SUBJECT_OBJECT(R.raw.voice_f_q_subject_object, R.raw.voice_m_q_subject_object, "รูปสิ่งของและวัตถุทั่วไป"),
+    Q_SUBJECT_LANDSCAPE(R.raw.voice_f_q_subject_landscape, R.raw.voice_m_q_subject_landscape, "รูปวิวและสถานที่"),
+    Q_FRAMED_GOOD(R.raw.voice_f_q_framed_good, R.raw.voice_m_q_framed_good, "จัดกรอบและองศาสวยงาม"),
+    AI_DESC_SENDING(R.raw.voice_f_ai_desc_sending, R.raw.voice_m_ai_desc_sending, "กำลังส่งรูปให้เอไอช่วยอธิบาย กรุณารอสักครู่"),
+    AI_DESC_SHARE_READY(R.raw.voice_f_ai_desc_share_ready, R.raw.voice_m_ai_desc_share_ready, "คัดลอกคำสั่งอธิบายรูปไว้แล้ว เลือกแอปเอไอเพื่อส่งรูปได้เลย"),
+    // v10.2 1,000-class Electronics vs Everyday Object separation
+    SCENE_ELECTRONICS(R.raw.voice_f_scene_electronics, R.raw.voice_m_scene_electronics, "รูปอุปกรณ์อิเล็กทรอนิกส์"),
+    SCENE_EVERYDAY_OBJECT(R.raw.voice_f_scene_everyday_object, R.raw.voice_m_scene_everyday_object, "รูปสิ่งของและของใช้ทั่วไป"),
+    // v10.3 Separate Food Mode vs Object Mode
+    SUBJECT_FOOD(R.raw.voice_f_subject_food, R.raw.voice_m_subject_food, "โหมดถ่ายอาหาร สลับเป็นกล้องหลังแล้ว หันกล้องไปที่จานอาหารหรือเครื่องดื่มช้าๆ"),
+    SUBJECT_OBJECT(R.raw.voice_f_subject_object, R.raw.voice_m_subject_object, "โหมดถ่ายสิ่งของ สลับเป็นกล้องหลังแล้ว หันกล้องไปที่สิ่งของตรงหน้าได้เลย"),
+    OBJ_NO_FOOD(R.raw.voice_f_obj_no_food, R.raw.voice_m_obj_no_food, "ไม่พบจานอาหารหรือเครื่องดื่ม ลองเล็งกล้องไปที่อาหารช้าๆ"),
+    OBJ_NO_ITEM(R.raw.voice_f_obj_no_item, R.raw.voice_m_obj_no_item, "ไม่พบสิ่งของตรงหน้า ลองหันกล้องไปที่สิ่งของช้าๆ");
 
     fun rawResFor(profile: VoiceProfile): Int? = when (profile) {
         VoiceProfile.PREMWADEE_NEURAL -> femaleResId

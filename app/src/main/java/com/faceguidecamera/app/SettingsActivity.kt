@@ -1,6 +1,9 @@
 package com.faceguidecamera.app
 
+import android.content.ClipboardManager
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.KeyEvent
 import android.widget.SeekBar
 import androidx.appcompat.app.AppCompatActivity
@@ -82,6 +85,8 @@ class SettingsActivity : AppCompatActivity() {
             else -> binding.rbHold30.isChecked = true
         }
 
+        binding.etGeminiApiKey.setText(settings.userGeminiApiKey)
+        refreshGeminiKeyStatus()
         refreshSliderLabels()
     }
 
@@ -279,6 +284,35 @@ class SettingsActivity : AppCompatActivity() {
             audioEngine.announceAction("ตั้งเวลาถือกล้องนิ่งก่อนถ่ายอัตโนมัติ $secText วินาที", playTone = true)
         }
 
+        binding.etGeminiApiKey.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                settings.userGeminiApiKey = s?.toString().orEmpty()
+                refreshGeminiKeyStatus()
+            }
+        })
+
+        binding.btnPasteGeminiKey.setOnClickListener {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+            val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+            if (clipText.isEmpty()) {
+                audioEngine.announceAction("ไม่พบข้อความในคลิปบอร์ด", playTone = true)
+            } else {
+                binding.etGeminiApiKey.setText(clipText)
+                settings.userGeminiApiKey = clipText
+                refreshGeminiKeyStatus()
+                audioEngine.announceAction("วางและบันทึกคีย์ Gemini ฟรีของคุณเรียบร้อยแล้ว", playTone = true)
+            }
+        }
+
+        binding.btnClearGeminiKey.setOnClickListener {
+            binding.etGeminiApiKey.setText("")
+            settings.userGeminiApiKey = ""
+            refreshGeminiKeyStatus()
+            audioEngine.announceAction("ล้างคีย์ Gemini เรียบร้อยแล้ว กลับไปใช้โหมดส่งไปแอปเอไอฟรีในเครื่อง", playTone = true)
+        }
+
         binding.btnBackSave.setOnClickListener {
             finishWithAnnouncement()
         }
@@ -347,6 +381,15 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnCueVolumePlus.contentDescription = "เพิ่มระดับเสียงสัญญาณบี๊บ ปัจจุบัน $cuePct เปอร์เซ็นต์"
         binding.btnSpeechRateMinus.contentDescription = "ลดความเร็วเสียงพูด ปัจจุบัน $rateStr เท่า"
         binding.btnSpeechRatePlus.contentDescription = "เพิ่มความเร็วเสียงพูด ปัจจุบัน $rateStr เท่า"
+    }
+
+    private fun refreshGeminiKeyStatus() {
+        val hasKey = settings.userGeminiApiKey.isNotEmpty()
+        binding.tvGeminiKeyStatus.text = if (hasKey) {
+            "สถานะ: บันทึกคีย์ของคุณแล้ว (กดอธิบายรูปจะอ่านจบในแอปทันที)"
+        } else {
+            "สถานะ: ยังไม่ได้ใส่คีย์ (ใช้โหมดส่งไปแอป AI ฟรีในเครื่อง)"
+        }
     }
 
     private fun finishWithAnnouncement() {

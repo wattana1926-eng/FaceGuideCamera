@@ -60,6 +60,30 @@ enum class FramingPreset(val displayNameThai: String) {
     }
 }
 
+enum class ShootingSubjectMode(val displayNameThai: String, val shortLabelThai: String) {
+    PORTRAIT("ถ่ายบุคคล", "บุคคล"),
+    FOOD("ถ่ายอาหาร", "อาหาร"),
+    OBJECT("ถ่ายสิ่งของ", "สิ่งของ"),
+    LANDSCAPE("ถ่ายวิวและสถานที่", "วิว");
+
+    fun next(): ShootingSubjectMode = when (this) {
+        PORTRAIT -> FOOD
+        FOOD -> OBJECT
+        OBJECT -> LANDSCAPE
+        LANDSCAPE -> PORTRAIT
+    }
+}
+
+enum class FoodAnglePreset(val displayNameThai: String, val shortLabelThai: String) {
+    ANGLE_45("มุมเฉียง 45° (รีวิวอาหาร)", "มุมอาหาร: 45°"),
+    TOP_DOWN_90("มุมท็อป 90° (มองตรงลงบนโต๊ะ)", "มุมอาหาร: 90° ท็อป");
+
+    fun next(): FoodAnglePreset = when (this) {
+        ANGLE_45 -> TOP_DOWN_90
+        TOP_DOWN_90 -> ANGLE_45
+    }
+}
+
 class AppSettings(context: Context) {
 
     private val prefs: SharedPreferences =
@@ -133,6 +157,32 @@ class AppSettings(context: Context) {
         }
         set(value) {
             prefs.edit().putString(KEY_FRAMING_PRESET, value.name).apply()
+        }
+
+    var shootingSubjectMode: ShootingSubjectMode
+        get() {
+            val saved = prefs.getString(KEY_SUBJECT_MODE, ShootingSubjectMode.PORTRAIT.name)
+            if (saved == "OBJECT_FOOD") return ShootingSubjectMode.OBJECT
+            return ShootingSubjectMode.entries.firstOrNull { it.name == saved } ?: ShootingSubjectMode.PORTRAIT
+        }
+        set(value) {
+            prefs.edit().putString(KEY_SUBJECT_MODE, value.name).apply()
+        }
+
+    var foodAnglePreset: FoodAnglePreset
+        get() {
+            val saved = prefs.getString(KEY_FOOD_ANGLE_PRESET, FoodAnglePreset.ANGLE_45.name)
+            return FoodAnglePreset.entries.firstOrNull { it.name == saved } ?: FoodAnglePreset.ANGLE_45
+        }
+        set(value) {
+            prefs.edit().putString(KEY_FOOD_ANGLE_PRESET, value.name).apply()
+        }
+
+    /** Optional user-supplied free Google AI Studio (Gemini) API key stored locally on device only. */
+    var userGeminiApiKey: String
+        get() = prefs.getString(KEY_USER_GEMINI_API_KEY, "")?.trim().orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_USER_GEMINI_API_KEY, value.trim()).apply()
         }
 
     var isFrontCamera: Boolean
@@ -224,6 +274,9 @@ class AppSettings(context: Context) {
         private const val KEY_LOW_LIGHT_WARNING = "low_light_warning"
         private const val KEY_EYE_LEVEL_GUARD = "eye_level_guard"
         private const val KEY_FRAMING_PRESET = "framing_preset"
+        private const val KEY_SUBJECT_MODE = "shooting_subject_mode"
+        private const val KEY_FOOD_ANGLE_PRESET = "food_angle_preset"
+        private const val KEY_USER_GEMINI_API_KEY = "user_gemini_api_key"
         private const val KEY_IS_FRONT_CAMERA = "is_front_camera"
         private const val KEY_SPEECH_ENABLED = "speech_enabled"
         private const val KEY_AUDIO_CUES_ENABLED = "audio_cues_enabled"

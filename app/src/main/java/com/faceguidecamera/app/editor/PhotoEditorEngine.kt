@@ -14,6 +14,10 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.exifinterface.media.ExifInterface
 import com.faceguidecamera.app.guidance.NormalizedFace
+import com.faceguidecamera.app.guidance.OfflineObjectClassifier
+import com.faceguidecamera.app.guidance.SceneCategory
+import com.faceguidecamera.app.guidance.SceneLabel
+import com.faceguidecamera.app.guidance.ThaiSceneClassifier
 import com.faceguidecamera.app.review.PhotoQualityReport
 import com.faceguidecamera.app.review.PhotoQualityStore
 import com.google.mlkit.vision.common.InputImage
@@ -22,6 +26,8 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.facemesh.FaceMesh
 import com.google.mlkit.vision.facemesh.FaceMeshDetection
 import com.google.mlkit.vision.facemesh.FaceMeshDetectorOptions
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.segmentation.Segmentation
 import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +113,14 @@ class PhotoEditorEngine(private val context: Context) {
             .build()
     )
 
+    private val imageLabeler = ImageLabeling.getClient(
+        ImageLabelerOptions.Builder()
+            .setConfidenceThreshold(0.55f)
+            .build()
+    )
+
+    private val offlineObjectClassifier = OfflineObjectClassifier(context)
+
     suspend fun loadAndAnalyze(uri: Uri): LoadedPhotoContext? = withContext(Dispatchers.Default) {
         val bitmap = decodeOrientedBitmap(uri, maxDimension = 1440) ?: return@withContext null
         val inputImage = InputImage.fromBitmap(bitmap, 0)
@@ -123,9 +137,11 @@ class PhotoEditorEngine(private val context: Context) {
         val primaryFace = faces.maxByOrNull { it.area }
         val stats = analyzeImageStats(bitmap, primaryFace, maskArray, maskW, maskH)
         val tiltResult = ImageTiltDetector.detectFromBitmap(bitmap, meshGeom, primaryFace)
+        val faceTotal = max(faces.size, if (meshGeom != null) 1 else 0)
+        val sceneCategory = if (faceTotal <= 0) detectSceneCategorySuspend(bitmap, inputImage) else SceneCategory.UNKNOWN
 
         val diagnostics = AiPhotoDiagnostics(
-            faceCount = max(faces.size, if (meshGeom != null) 1 else 0),
+            faceCount = faceTotal,
             primaryFace = primaryFace,
             overallLuma = stats.overallLuma,
             faceLuma = stats.faceLuma,
@@ -133,7 +149,8 @@ class PhotoEditorEngine(private val context: Context) {
             sharpnessScore = stats.sharpness,
             colorCastWarmth = stats.warmthCast,
             hasPersonMask = maskArray != null && stats.personCoverage in 0.02f..0.96f,
-            tiltResult = tiltResult
+            tiltResult = tiltResult,
+            sceneCategory = sceneCategory
         )
 
         LoadedPhotoContext(
@@ -873,6 +890,25 @@ class PhotoEditorEngine(private val context: Context) {
         )
     }
 
+    private suspend fun detectSceneCategorySuspend(bitmap: Bitmap, inputImage: InputImage): SceneCategory {
+        // Primary: 1,000-class EfficientNet-Lite2 offline classifier (accurately distinguishes microphones/gadgets vs food!)
+        val efficientNetLabels = offlineObjectClassifier.classifyBitmap(bitmap)
+        val primaryCat = ThaiSceneClassifier.classify(efficientNetLabels)
+        if (primaryCat != SceneCategory.UNKNOWN) {
+            return primaryCat
+        }
+        return suspendCancellableCoroutine { cont ->
+            imageLabeler.process(inputImage)
+                .addOnSuccessListener { labels ->
+                    val mapped = labels.map { SceneLabel(it.text, it.confidence) }
+                    if (cont.isActive) cont.resume(ThaiSceneClassifier.classify(mapped))
+                }
+                .addOnFailureListener {
+                    if (cont.isActive) cont.resume(SceneCategory.UNKNOWN)
+                }
+        }
+    }
+
     fun release() {
         try {
             faceDetector.close()
@@ -888,6 +924,14 @@ class PhotoEditorEngine(private val context: Context) {
         }
         try {
             segmenter.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            imageLabeler.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            offlineObjectClassifier.close()
         } catch (_: Throwable) {
         }
     }

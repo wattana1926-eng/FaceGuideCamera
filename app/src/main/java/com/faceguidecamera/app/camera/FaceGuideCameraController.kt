@@ -27,12 +27,22 @@ import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.LifecycleOwner
 import com.faceguidecamera.app.guidance.NormalizedFace
+import com.faceguidecamera.app.guidance.NormalizedObject
+import com.faceguidecamera.app.guidance.OfflineObjectClassifier
+import com.faceguidecamera.app.guidance.SceneLabel
 import com.faceguidecamera.app.settings.FlashModeOption
 import com.faceguidecamera.app.settings.FramingPreset
+import com.faceguidecamera.app.settings.ShootingSubjectMode
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.google.mlkit.vision.label.ImageLabeler
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
+import com.google.mlkit.vision.objects.ObjectDetection
+import com.google.mlkit.vision.objects.ObjectDetector
+import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,7 +57,10 @@ import kotlin.math.sin
 data class FrameAnalysis(
     val faces: List<NormalizedFace>,
     val averageLuma: Float,
-    val sharpnessScore: Float
+    val sharpnessScore: Float,
+    val objects: List<NormalizedObject> = emptyList(),
+    val sceneLabels: List<SceneLabel> = emptyList(),
+    val motionDelta: Float = 0f
 )
 
 class FaceGuideCameraController(
@@ -64,6 +77,14 @@ class FaceGuideCameraController(
     private var currentFlashMode: FlashModeOption = FlashModeOption.AUTO
     private var currentFramingPreset: FramingPreset = FramingPreset.HALF_BODY
 
+    @Volatile
+    private var currentSubjectMode: ShootingSubjectMode = ShootingSubjectMode.PORTRAIT
+
+    @Volatile
+    private var cachedSceneLabels: List<SceneLabel> = emptyList()
+    private var frameCounter: Int = 0
+    private var prevLumaSignature: FloatArray? = null
+
     private val faceDetector: FaceDetector = FaceDetection.getClient(
         FaceDetectorOptions.Builder()
             .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
@@ -74,23 +95,50 @@ class FaceGuideCameraController(
             .build()
     )
 
+    private val objectDetector: ObjectDetector = ObjectDetection.getClient(
+        ObjectDetectorOptions.Builder()
+            .setDetectorMode(ObjectDetectorOptions.STREAM_MODE)
+            .enableMultipleObjects()
+            .enableClassification()
+            .build()
+    )
+
+    private val imageLabeler: ImageLabeler = ImageLabeling.getClient(
+        ImageLabelerOptions.Builder()
+            .setConfidenceThreshold(0.55f)
+            .build()
+    )
+
+    private val offlineObjectClassifier = OfflineObjectClassifier(context)
+
+    fun setSubjectMode(mode: ShootingSubjectMode) {
+        currentSubjectMode = mode
+        cachedSceneLabels = emptyList()
+        prevLumaSignature = null
+        applyFramingZoom(currentFramingPreset, mode)
+    }
+
     fun startCamera(
         lifecycleOwner: LifecycleOwner,
         previewView: PreviewView,
         isFrontCamera: Boolean,
         flashMode: FlashModeOption,
         framingPreset: FramingPreset = FramingPreset.HALF_BODY,
+        subjectMode: ShootingSubjectMode = ShootingSubjectMode.PORTRAIT,
         onStarted: () -> Unit
     ) {
         currentIsFrontCamera = isFrontCamera
         currentFlashMode = flashMode
         currentFramingPreset = framingPreset
+        currentSubjectMode = subjectMode
+        cachedSceneLabels = emptyList()
+        prevLumaSignature = null
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
             try {
                 val provider = providerFuture.get()
                 cameraProvider = provider
-                bindUseCases(lifecycleOwner, previewView, isFrontCamera, flashMode, framingPreset, provider)
+                bindUseCases(lifecycleOwner, previewView, isFrontCamera, flashMode, framingPreset, subjectMode, provider)
                 onStarted()
             } catch (e: Exception) {
                 onCameraError("ไม่สามารถเปิดกล้องได้: ${e.localizedMessage ?: "เกิดข้อผิดพลาด"}")
@@ -98,17 +146,30 @@ class FaceGuideCameraController(
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun applyFramingZoom(framingPreset: FramingPreset) {
+    fun applyFramingZoom(
+        framingPreset: FramingPreset,
+        subjectMode: ShootingSubjectMode = currentSubjectMode
+    ) {
         currentFramingPreset = framingPreset
         val cam = activeCamera ?: return
         try {
             val zoomState = cam.cameraInfo.zoomState.value ?: return
             val minZoom = zoomState.minZoomRatio
             val maxZoom = zoomState.maxZoomRatio
-            val targetZoom = if (framingPreset == FramingPreset.HALF_BODY && minZoom < 0.98f) {
-                minZoom.coerceAtLeast(0.75f)
-            } else {
-                1.0f.coerceIn(minZoom, maxZoom)
+            val targetZoom = when (subjectMode) {
+                ShootingSubjectMode.LANDSCAPE -> {
+                    if (minZoom < 0.98f) minZoom.coerceAtLeast(0.65f) else 1.0f.coerceIn(minZoom, maxZoom)
+                }
+                ShootingSubjectMode.FOOD, ShootingSubjectMode.OBJECT -> {
+                    1.0f.coerceIn(minZoom, maxZoom)
+                }
+                ShootingSubjectMode.PORTRAIT -> {
+                    if (framingPreset == FramingPreset.HALF_BODY && minZoom < 0.98f) {
+                        minZoom.coerceAtLeast(0.75f)
+                    } else {
+                        1.0f.coerceIn(minZoom, maxZoom)
+                    }
+                }
             }
             cam.cameraControl.setZoomRatio(targetZoom)
         } catch (_: Throwable) {
@@ -135,6 +196,7 @@ class FaceGuideCameraController(
         isFrontCamera: Boolean,
         flashMode: FlashModeOption,
         framingPreset: FramingPreset,
+        subjectMode: ShootingSubjectMode,
         provider: ProcessCameraProvider
     ) {
         val preferredSelector = if (isFrontCamera) {
@@ -171,7 +233,7 @@ class FaceGuideCameraController(
         provider.unbindAll()
         activeCamera = provider.bindToLifecycle(lifecycleOwner, selector, preview, capture, analysis)
         applyFlashMode(flashMode)
-        applyFramingZoom(framingPreset)
+        applyFramingZoom(framingPreset, subjectMode)
     }
 
     private fun mapFlashMode(option: FlashModeOption): Int = when (option) {
@@ -194,51 +256,194 @@ class FaceGuideCameraController(
             return
         }
 
-        val (avgLuma, sharpness) = computeLumaAndSharpness(imageProxy)
-
+        val (avgLuma, sharpness, motionDelta) = computeFrameMetrics(imageProxy)
         val rotation = imageProxy.imageInfo.rotationDegrees
         val uprightWidth = if (rotation == 90 || rotation == 270) imageProxy.height else imageProxy.width
         val uprightHeight = if (rotation == 90 || rotation == 270) imageProxy.width else imageProxy.height
+        val w = uprightWidth.coerceAtLeast(1).toFloat()
+        val h = uprightHeight.coerceAtLeast(1).toFloat()
 
         val inputImage = InputImage.fromMediaImage(mediaImage, rotation)
-        faceDetector.process(inputImage)
-            .addOnSuccessListener { faces ->
-                val w = uprightWidth.coerceAtLeast(1).toFloat()
-                val h = uprightHeight.coerceAtLeast(1).toFloat()
-                val normalized = faces.map { face ->
-                    val box = face.boundingBox
-                    NormalizedFace(
-                        left = (box.left / w).coerceIn(0f, 1f),
-                        top = (box.top / h).coerceIn(0f, 1f),
-                        right = (box.right / w).coerceIn(0f, 1f),
-                        bottom = (box.bottom / h).coerceIn(0f, 1f),
-                        headEulerAngleX = face.headEulerAngleX,
-                        headEulerAngleY = face.headEulerAngleY,
-                        headEulerAngleZ = face.headEulerAngleZ,
-                        smilingProbability = face.smilingProbability,
-                        leftEyeOpenProbability = face.leftEyeOpenProbability,
-                        rightEyeOpenProbability = face.rightEyeOpenProbability
+        val mode = currentSubjectMode
+        frameCounter++
+
+        when (mode) {
+            ShootingSubjectMode.PORTRAIT -> {
+                faceDetector.process(inputImage)
+                    .addOnSuccessListener { faces ->
+                        val normalized = faces.map { face ->
+                            val box = face.boundingBox
+                            NormalizedFace(
+                                left = (box.left / w).coerceIn(0f, 1f),
+                                top = (box.top / h).coerceIn(0f, 1f),
+                                right = (box.right / w).coerceIn(0f, 1f),
+                                bottom = (box.bottom / h).coerceIn(0f, 1f),
+                                headEulerAngleX = face.headEulerAngleX,
+                                headEulerAngleY = face.headEulerAngleY,
+                                headEulerAngleZ = face.headEulerAngleZ,
+                                smilingProbability = face.smilingProbability,
+                                leftEyeOpenProbability = face.leftEyeOpenProbability,
+                                rightEyeOpenProbability = face.rightEyeOpenProbability
+                            )
+                        }
+                        onFrameAnalyzed(FrameAnalysis(normalized, avgLuma, sharpness, motionDelta = motionDelta))
+                    }
+                    .addOnCompleteListener {
+                        isProcessingFrame.set(false)
+                        imageProxy.close()
+                    }
+            }
+
+            ShootingSubjectMode.FOOD, ShootingSubjectMode.OBJECT -> {
+                objectDetector.process(inputImage)
+                    .addOnSuccessListener { detected ->
+                        val objs = detected.map { obj ->
+                            val box = obj.boundingBox
+                            val topLabel = obj.labels.maxByOrNull { it.confidence }
+                            NormalizedObject(
+                                left = (box.left / w).coerceIn(0f, 1f),
+                                top = (box.top / h).coerceIn(0f, 1f),
+                                right = (box.right / w).coerceIn(0f, 1f),
+                                bottom = (box.bottom / h).coerceIn(0f, 1f),
+                                category = topLabel?.text.orEmpty(),
+                                confidence = topLabel?.confidence ?: 0f
+                            )
+                        }
+                        if (frameCounter % 6 == 0) {
+                            // Use 1,000-class EfficientNet-Lite2 focused on the primary detected object!
+                            val primaryObj = objs.filter { it.area >= 0.02f }.maxByOrNull { it.area }
+                            val fineLabels = classifyImageProxyWithEfficientNet(imageProxy, rotation, primaryObj)
+                            if (fineLabels.isNotEmpty()) {
+                                cachedSceneLabels = fineLabels
+                                onFrameAnalyzed(
+                                    FrameAnalysis(
+                                        faces = emptyList(),
+                                        averageLuma = avgLuma,
+                                        sharpnessScore = sharpness,
+                                        objects = objs,
+                                        sceneLabels = cachedSceneLabels,
+                                        motionDelta = motionDelta
+                                    )
+                                )
+                                isProcessingFrame.set(false)
+                                imageProxy.close()
+                            } else {
+                                imageLabeler.process(inputImage)
+                                    .addOnSuccessListener { labels ->
+                                        cachedSceneLabels = labels.map { SceneLabel(it.text, it.confidence) }
+                                    }
+                                    .addOnCompleteListener {
+                                        onFrameAnalyzed(
+                                            FrameAnalysis(
+                                                faces = emptyList(),
+                                                averageLuma = avgLuma,
+                                                sharpnessScore = sharpness,
+                                                objects = objs,
+                                                sceneLabels = cachedSceneLabels,
+                                                motionDelta = motionDelta
+                                            )
+                                        )
+                                        isProcessingFrame.set(false)
+                                        imageProxy.close()
+                                    }
+                            }
+                        } else {
+                            onFrameAnalyzed(
+                                FrameAnalysis(
+                                    faces = emptyList(),
+                                    averageLuma = avgLuma,
+                                    sharpnessScore = sharpness,
+                                    objects = objs,
+                                    sceneLabels = cachedSceneLabels,
+                                    motionDelta = motionDelta
+                                )
+                            )
+                            isProcessingFrame.set(false)
+                            imageProxy.close()
+                        }
+                    }
+                    .addOnFailureListener {
+                        isProcessingFrame.set(false)
+                        imageProxy.close()
+                    }
+            }
+
+            ShootingSubjectMode.LANDSCAPE -> {
+                if (frameCounter % 4 == 1) {
+                    imageLabeler.process(inputImage)
+                        .addOnSuccessListener { labels ->
+                            cachedSceneLabels = labels.map { SceneLabel(it.text, it.confidence) }
+                        }
+                        .addOnCompleteListener {
+                            onFrameAnalyzed(
+                                FrameAnalysis(
+                                    faces = emptyList(),
+                                    averageLuma = avgLuma,
+                                    sharpnessScore = sharpness,
+                                    sceneLabels = cachedSceneLabels,
+                                    motionDelta = motionDelta
+                                )
+                            )
+                            isProcessingFrame.set(false)
+                            imageProxy.close()
+                        }
+                } else {
+                    onFrameAnalyzed(
+                        FrameAnalysis(
+                            faces = emptyList(),
+                            averageLuma = avgLuma,
+                            sharpnessScore = sharpness,
+                            sceneLabels = cachedSceneLabels,
+                            motionDelta = motionDelta
+                        )
                     )
+                    isProcessingFrame.set(false)
+                    imageProxy.close()
                 }
-                onFrameAnalyzed(FrameAnalysis(normalized, avgLuma, sharpness))
             }
-            .addOnCompleteListener {
-                isProcessingFrame.set(false)
-                imageProxy.close()
+        }
+    }
+
+    private fun classifyImageProxyWithEfficientNet(
+        imageProxy: ImageProxy,
+        rotationDegrees: Int,
+        focusObject: NormalizedObject?
+    ): List<SceneLabel> {
+        if (!offlineObjectClassifier.isAvailable) return emptyList()
+        var rawBmp: Bitmap? = null
+        var uprightBmp: Bitmap? = null
+        return try {
+            rawBmp = imageProxy.toBitmap()
+            uprightBmp = if (rotationDegrees != 0) {
+                val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
+                Bitmap.createBitmap(rawBmp, 0, 0, rawBmp.width, rawBmp.height, matrix, false)
+            } else {
+                rawBmp
             }
+            offlineObjectClassifier.classifyBitmap(uprightBmp, focusObject)
+        } catch (_: Throwable) {
+            emptyList()
+        } finally {
+            if (uprightBmp != null && uprightBmp !== rawBmp && !uprightBmp.isRecycled) {
+                uprightBmp.recycle()
+            }
+            if (rawBmp != null && !rawBmp.isRecycled) {
+                rawBmp.recycle()
+            }
+        }
     }
 
     /**
-     * Ultra-fast subsampled Y-plane brightness & edge-gradient sharpness estimate (< 0.4ms).
+     * Ultra-fast subsampled Y-plane brightness, edge-gradient sharpness & frame-to-frame motion delta (< 0.5ms).
      */
-    private fun computeLumaAndSharpness(imageProxy: ImageProxy): Pair<Float, Float> {
+    private fun computeFrameMetrics(imageProxy: ImageProxy): Triple<Float, Float, Float> {
         return try {
             val yPlane = imageProxy.planes[0]
             val buffer = yPlane.buffer
             val rowStride = yPlane.rowStride
             val width = imageProxy.width
             val height = imageProxy.height
-            if (width <= 8 || height <= 8) return 120f to 18f
+            if (width <= 8 || height <= 8) return Triple(120f, 18f, 0f)
 
             val stepX = (width / 24).coerceAtLeast(4)
             val stepY = (height / 24).coerceAtLeast(4)
@@ -247,10 +452,15 @@ class FaceGuideCameraController(
             var sampleCount = 0
             var gradCount = 0
 
+            // Compact 4x4 grid brightness signature for motion detection during Landscape panning
+            val sig = FloatArray(16)
+            val sigCounts = IntArray(16)
+
             val limit = buffer.limit()
             var y = stepY
             while (y < height - stepY) {
                 val rowOffset = y * rowStride
+                val gy = ((y * 4) / height).coerceIn(0, 3)
                 var x = stepX
                 while (x < width - stepX) {
                     val idx = rowOffset + x
@@ -262,6 +472,10 @@ class FaceGuideCameraController(
                         gradSum += abs(p1 - p2)
                         sampleCount++
                         gradCount++
+                        val gx = ((x * 4) / width).coerceIn(0, 3)
+                        val cell = gy * 4 + gx
+                        sig[cell] += p1.toFloat()
+                        sigCounts[cell]++
                     }
                     x += stepX
                 }
@@ -269,9 +483,24 @@ class FaceGuideCameraController(
             }
             val avgLuma = if (sampleCount > 0) lumaSum.toFloat() / sampleCount else 120f
             val sharpness = if (gradCount > 0) gradSum.toFloat() / gradCount else 18f
-            avgLuma to sharpness
+
+            for (i in 0 until 16) {
+                if (sigCounts[i] > 0) sig[i] /= sigCounts[i].toFloat()
+            }
+            val prev = prevLumaSignature
+            var motionDelta = 0f
+            if (prev != null && prev.size == 16) {
+                var diffSum = 0f
+                for (i in 0 until 16) {
+                    diffSum += abs(sig[i] - prev[i])
+                }
+                motionDelta = diffSum / 16f
+            }
+            prevLumaSignature = sig
+
+            Triple(avgLuma, sharpness, motionDelta)
         } catch (_: Throwable) {
-            120f to 18f
+            Triple(120f, 18f, 0f)
         }
     }
 
@@ -480,6 +709,18 @@ class FaceGuideCameraController(
         }
         try {
             faceDetector.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            objectDetector.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            imageLabeler.close()
+        } catch (_: Throwable) {
+        }
+        try {
+            offlineObjectClassifier.close()
         } catch (_: Throwable) {
         }
         analysisExecutor.shutdown()

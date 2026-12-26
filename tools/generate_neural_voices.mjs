@@ -159,6 +159,43 @@ const FEMALE_PHRASES = {
   ed_straighten_done: "ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว ถ้าพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลยค่ะ",
   ed_straighten_already_ok: "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่ต้องปรับองศาค่ะ",
   ed_straighten_reverted: "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้วค่ะ",
+  // v10.0 Object/Food Mode & Landscape/Scenery Mode (Female)
+  subject_portrait: "โหมดถ่ายบุคคล พร้อมนำทางจัดตำแหน่งใบหน้าแล้วค่ะ",
+  subject_object_food: "โหมดถ่ายอาหารและสิ่งของ สลับเป็นกล้องหลังแล้ว หันกล้องไปที่วัตถุช้าๆ ค่ะ",
+  subject_landscape: "โหมดถ่ายวิวและสถานที่ สลับเป็นกล้องหลังมุมกว้างแล้ว ถือเครื่องให้ตรงระดับสายตาค่ะ",
+  food_angle_45: "เลือกมุมถ่ายอาหารเฉียงสี่สิบห้าองศาแล้วค่ะ",
+  food_angle_90: "เลือกมุมถ่ายอาหารมุมท็อปเก้าสิบองศา วางมือถือขนานพื้นโต๊ะค่ะ",
+  obj_no_object: "ไม่พบสิ่งของหรืออาหาร ลองเล็งกล้องไปที่วัตถุช้าๆ ค่ะ",
+  obj_too_close: "อยู่ใกล้เกินไป ยกกล้องออกห่างอีกนิดเพื่อให้เห็นครบทั้งชิ้นค่ะ",
+  obj_too_far: "วัตถุอยู่ไกลไป ขยับกล้องเข้าไปใกล้ขึ้นเล็กน้อยค่ะ",
+  obj_tilt_down: "ก้มกล้องลงอีกนิดให้ได้มุมถ่ายอาหารสี่สิบห้าองศาค่ะ",
+  obj_tilt_up: "เงยกล้องขึ้นเล็กน้อยให้ได้มุมเฉียงสี่สิบห้าองศาค่ะ",
+  obj_flatten_90: "วางมือถือให้ขนานกับพื้นโต๊ะสำหรับมุมท็อปค่ะ",
+  obj_aligned_manual: "จัดกรอบวัตถุตรงสวยงามแล้ว กดปุ่มถ่ายรูปได้เลยค่ะ",
+  lens_blocked: "อาจมีสิ่งกีดขวางบังเลนส์หรือมืดเกินไป ลองขยับหามุมเปิดโล่งค่ะ",
+  land_too_high: "กล้องเงยขึ้นฟ้ามากเกินไป ลดมุมกล้องลงระดับสายตาค่ะ",
+  land_too_low: "กล้องก้มลงพื้นมากเกินไป ยกมุมกล้องขึ้นระดับสายตาค่ะ",
+  land_hold_still: "ถือกล้องให้นิ่งสักครู่ กำลังวัดระดับน้ำและโฟกัสวิวค่ะ",
+  land_aligned_manual: "ระดับน้ำตรงและวิวคมชัดแล้ว กดปุ่มถ่ายรูปได้เลยค่ะ",
+  scene_sky_nature: "เห็นวิวท้องฟ้าและธรรมชาติค่ะ",
+  scene_water: "เห็นวิวผืนน้ำหรือทะเลค่ะ",
+  scene_building: "เห็นวิวอาคารและสถานที่ค่ะ",
+  scene_indoor: "เห็นบรรยากาศภายในอาคารค่ะ",
+  scene_food: "เห็นอาหารและเครื่องดื่มค่ะ",
+  // v10.1 Subject-aware Photo Summary & AI Image Description (Female)
+  q_subject_object: "รูปสิ่งของและวัตถุทั่วไปค่ะ",
+  q_subject_landscape: "รูปวิวและสถานที่ค่ะ",
+  q_framed_good: "จัดกรอบและองศาสวยงามค่ะ",
+  ai_desc_sending: "กำลังส่งรูปให้เอไอช่วยอธิบาย กรุณารอสักครู่ค่ะ",
+  ai_desc_share_ready: "คัดลอกคำสั่งอธิบายรูปไว้แล้ว เลือกแอปเอไอเพื่อส่งรูปได้เลยค่ะ",
+  // v10.2 1000-class Electronics vs Everyday Object vs Food separation (Female)
+  scene_electronics: "รูปอุปกรณ์อิเล็กทรอนิกส์ค่ะ",
+  scene_everyday_object: "รูปสิ่งของและของใช้ทั่วไปค่ะ",
+  // v10.3 Separate Food Mode vs Object Mode (Female)
+  subject_food: "โหมดถ่ายอาหาร สลับเป็นกล้องหลังแล้ว หันกล้องไปที่จานอาหารหรือเครื่องดื่มช้าๆ ค่ะ",
+  subject_object: "โหมดถ่ายสิ่งของ สลับเป็นกล้องหลังแล้ว หันกล้องไปที่สิ่งของตรงหน้าได้เลยค่ะ",
+  obj_no_food: "ไม่พบจานอาหารหรือเครื่องดื่ม ลองเล็งกล้องไปที่อาหารช้าๆ ค่ะ",
+  obj_no_item: "ไม่พบสิ่งของตรงหน้า ลองหันกล้องไปที่สิ่งของช้าๆ ค่ะ",
 };
 
 const MALE_PHRASES = {
@@ -238,6 +275,43 @@ const MALE_PHRASES = {
   ed_straighten_done: "ปรับรูปให้ตั้งตรงเรียบร้อยแล้ว ถ้าพอใจแล้วกดบันทึกเป็นไฟล์ใหม่ได้เลยครับ",
   ed_straighten_already_ok: "รูปนี้ตั้งตรงดีอยู่แล้ว ไม่ต้องปรับองศาครับ",
   ed_straighten_reverted: "คืนองศารูปเป็นแบบเดิมเรียบร้อยแล้วครับ",
+  // v10.0 Object/Food Mode & Landscape/Scenery Mode (Male)
+  subject_portrait: "โหมดถ่ายบุคคล พร้อมนำทางจัดตำแหน่งใบหน้าแล้วครับ",
+  subject_object_food: "โหมดถ่ายอาหารและสิ่งของ สลับเป็นกล้องหลังแล้ว หันกล้องไปที่วัตถุช้าๆ ครับ",
+  subject_landscape: "โหมดถ่ายวิวและสถานที่ สลับเป็นกล้องหลังมุมกว้างแล้ว ถือเครื่องให้ตรงระดับสายตาครับ",
+  food_angle_45: "เลือกมุมถ่ายอาหารเฉียงสี่สิบห้าองศาแล้วครับ",
+  food_angle_90: "เลือกมุมถ่ายอาหารมุมท็อปเก้าสิบองศา วางมือถือขนานพื้นโต๊ะครับ",
+  obj_no_object: "ไม่พบสิ่งของหรืออาหาร ลองเล็งกล้องไปที่วัตถุช้าๆ ครับ",
+  obj_too_close: "อยู่ใกล้เกินไป ยกกล้องออกห่างอีกนิดเพื่อให้เห็นครบทั้งชิ้นครับ",
+  obj_too_far: "วัตถุอยู่ไกลไป ขยับกล้องเข้าไปใกล้ขึ้นเล็กน้อยครับ",
+  obj_tilt_down: "ก้มกล้องลงอีกนิดให้ได้มุมถ่ายอาหารสี่สิบห้าองศาครับ",
+  obj_tilt_up: "เงยกล้องขึ้นเล็กน้อยให้ได้มุมเฉียงสี่สิบห้าองศาครับ",
+  obj_flatten_90: "วางมือถือให้ขนานกับพื้นโต๊ะสำหรับมุมท็อปครับ",
+  obj_aligned_manual: "จัดกรอบวัตถุตรงสวยงามแล้ว กดปุ่มถ่ายรูปได้เลยครับ",
+  lens_blocked: "อาจมีสิ่งกีดขวางบังเลนส์หรือมืดเกินไป ลองขยับหามุมเปิดโล่งครับ",
+  land_too_high: "กล้องเงยขึ้นฟ้ามากเกินไป ลดมุมกล้องลงระดับสายตาครับ",
+  land_too_low: "กล้องก้มลงพื้นมากเกินไป ยกมุมกล้องขึ้นระดับสายตาครับ",
+  land_hold_still: "ถือกล้องให้นิ่งสักครู่ กำลังวัดระดับน้ำและโฟกัสวิวครับ",
+  land_aligned_manual: "ระดับน้ำตรงและวิวคมชัดแล้ว กดปุ่มถ่ายรูปได้เลยครับ",
+  scene_sky_nature: "เห็นวิวท้องฟ้าและธรรมชาติครับ",
+  scene_water: "เห็นวิวผืนน้ำหรือทะเลครับ",
+  scene_building: "เห็นวิวอาคารและสถานที่ครับ",
+  scene_indoor: "เห็นบรรยากาศภายในอาคารครับ",
+  scene_food: "เห็นอาหารและเครื่องดื่มครับ",
+  // v10.1 Subject-aware Photo Summary & AI Image Description (Male)
+  q_subject_object: "รูปสิ่งของและวัตถุทั่วไปครับ",
+  q_subject_landscape: "รูปวิวและสถานที่ครับ",
+  q_framed_good: "จัดกรอบและองศาสวยงามครับ",
+  ai_desc_sending: "กำลังส่งรูปให้เอไอช่วยอธิบาย กรุณารอสักครู่ครับ",
+  ai_desc_share_ready: "คัดลอกคำสั่งอธิบายรูปไว้แล้ว เลือกแอปเอไอเพื่อส่งรูปได้เลยครับ",
+  // v10.2 1000-class Electronics vs Everyday Object vs Food separation (Male)
+  scene_electronics: "รูปอุปกรณ์อิเล็กทรอนิกส์ครับ",
+  scene_everyday_object: "รูปสิ่งของและของใช้ทั่วไปครับ",
+  // v10.3 Separate Food Mode vs Object Mode (Male)
+  subject_food: "โหมดถ่ายอาหาร สลับเป็นกล้องหลังแล้ว หันกล้องไปที่จานอาหารหรือเครื่องดื่มช้าๆ ครับ",
+  subject_object: "โหมดถ่ายสิ่งของ สลับเป็นกล้องหลังแล้ว หันกล้องไปที่สิ่งของตรงหน้าได้เลยครับ",
+  obj_no_food: "ไม่พบจานอาหารหรือเครื่องดื่ม ลองเล็งกล้องไปที่อาหารช้าๆ ครับ",
+  obj_no_item: "ไม่พบสิ่งของตรงหน้า ลองหันกล้องไปที่สิ่งของช้าๆ ครับ",
 };
 
 function sleep(ms) {
@@ -245,23 +319,28 @@ function sleep(ms) {
 }
 
 async function synthOnce(voiceName, job) {
-  const tts = new MsEdgeTTS({ connectionTimeoutMs: 8000, synthesisTimeoutMs: 12000 });
+  const tts = new MsEdgeTTS({ connectionTimeoutMs: 6000, synthesisTimeoutMs: 8000 });
   try {
-    await tts.setMetadata(voiceName, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, {
-      voiceLocale: "th-TH",
-    });
-    const { audioStream } = tts.toStream(job.text, {
-      rate: "+0%",
-      volume: "+0%",
-      pitch: "+0Hz",
-    });
-    const chunks = [];
-    await new Promise((resolve, reject) => {
-      audioStream.on("data", (chunk) => chunks.push(chunk));
-      audioStream.on("end", resolve);
-      audioStream.on("error", reject);
-    });
-    const buf = Buffer.concat(chunks);
+    const buf = await Promise.race([
+      (async () => {
+        await tts.setMetadata(voiceName, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, {
+          voiceLocale: "th-TH",
+        });
+        const { audioStream } = tts.toStream(job.text, {
+          rate: "+0%",
+          volume: "+0%",
+          pitch: "+0Hz",
+        });
+        const chunks = [];
+        await new Promise((resolve, reject) => {
+          audioStream.on("data", (chunk) => chunks.push(chunk));
+          audioStream.on("end", resolve);
+          audioStream.on("error", reject);
+        });
+        return Buffer.concat(chunks);
+      })(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("tts timeout")), 9000)),
+    ]);
     if (buf.length <= 1000) {
       throw new Error(`Audio too small (${buf.length} bytes)`);
     }
@@ -275,7 +354,7 @@ async function synthOnce(voiceName, job) {
   }
 }
 
-async function runPool(voiceName, jobs, concurrency = 3) {
+async function runPool(voiceName, jobs, concurrency = 2) {
   let cursor = 0;
   async function worker() {
     while (cursor < jobs.length) {
@@ -284,10 +363,10 @@ async function runPool(voiceName, jobs, concurrency = 3) {
       if (fs.existsSync(job.outPath) && fs.statSync(job.outPath).size > 1000) {
         continue;
       }
-      for (let attempt = 1; attempt <= 6; attempt++) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
         const ok = await synthOnce(voiceName, job);
         if (ok) break;
-        await sleep(300 + attempt * 150);
+        await sleep(350);
       }
     }
   }
@@ -305,14 +384,14 @@ async function main() {
   }));
   const allJobs = [...femaleJobs, ...maleJobs];
 
-  for (let round = 1; round <= 30; round++) {
+  for (let round = 1; round <= 60; round++) {
     const fRem = femaleJobs.filter((j) => !(fs.existsSync(j.outPath) && fs.statSync(j.outPath).size > 1000));
     const mRem = maleJobs.filter((j) => !(fs.existsSync(j.outPath) && fs.statSync(j.outPath).size > 1000));
     if (fRem.length === 0 && mRem.length === 0) break;
     console.log(`--- Round ${round}: Premwadee=${fRem.length}, Niwat=${mRem.length} remaining ---`);
-    if (mRem.length > 0) await runPool(VOICE_NIWAT, mRem, 3);
-    if (fRem.length > 0) await runPool(VOICE_PREMWADEE, fRem, 3);
-    await sleep(1000);
+    if (mRem.length > 0) await runPool(VOICE_NIWAT, mRem, 4);
+    if (fRem.length > 0) await runPool(VOICE_PREMWADEE, fRem, 6);
+    await sleep(200);
   }
 
   const ready = allJobs.filter((j) => fs.existsSync(j.outPath) && fs.statSync(j.outPath).size > 1000);

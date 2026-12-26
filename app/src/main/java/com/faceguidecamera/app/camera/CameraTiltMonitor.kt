@@ -5,7 +5,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.hypot
 
 /**
  * Real-time offline 3-axis gravity tilt monitor for detecting:
@@ -29,6 +31,18 @@ class CameraTiltMonitor(context: Context) : SensorEventListener {
 
     @Volatile
     private var phoneRollLeftDeg = 0f
+
+    @Volatile
+    private var backCameraDownwardDeg = 0f
+
+    @Volatile
+    private var landscapeHorizonRollDeg = 0f
+
+    @Volatile
+    private var landscapeLensPitchUpDeg = 0f
+
+    @Volatile
+    private var isDeviceLandscape = false
 
     fun start() {
         val sensor = tiltSensor ?: return
@@ -55,6 +69,21 @@ class CameraTiltMonitor(context: Context) : SensorEventListener {
      */
     fun getPhoneRollLeftDegrees(): Float = phoneRollLeftDeg
 
+    /**
+     * Back camera downward tilt toward a table/food:
+     * 0° = vertical eye-level, +45° = angled 45° down at food, +90° = flat top-down (Flat Lay).
+     */
+    fun getBackCameraDownwardAngleDegrees(): Float = backCameraDownwardDeg
+
+    /** True when user holds the phone horizontally for wide landscape scenery shots. */
+    fun isDeviceHeldLandscape(): Boolean = isDeviceLandscape
+
+    /** Horizon roll error (0° = level) working seamlessly in BOTH Portrait and Landscape orientation! */
+    fun getLandscapeHorizonRollDegrees(): Float = landscapeHorizonRollDeg
+
+    /** Back camera pitch for Landscape mode (+ = pointing up at sky, - = pointing down at ground, 0° = eye-level). */
+    fun getLandscapeLensPitchUpDegrees(): Float = landscapeLensPitchUpDeg
+
     override fun onSensorChanged(event: SensorEvent?) {
         if (event == null || event.values.size < 3) return
         val gx = event.values[0]
@@ -74,6 +103,24 @@ class CameraTiltMonitor(context: Context) : SensorEventListener {
         val safeGy = smoothGy.coerceAtLeast(0.5f).toDouble()
         screenTiltUpDeg = Math.toDegrees(atan2(smoothGz.toDouble(), safeGy)).toFloat().coerceIn(-89f, 89f)
         phoneRollLeftDeg = Math.toDegrees(atan2(smoothGx.toDouble(), safeGy)).toFloat().coerceIn(-89f, 89f)
+
+        // Food/Object downward tilt: gz > 0 when screen faces UP (back camera pointing DOWN at table)
+        val inPlaneVertical = hypot(smoothGx.toDouble(), smoothGy.coerceAtLeast(0f).toDouble()).coerceAtLeast(0.05)
+        backCameraDownwardDeg = Math.toDegrees(atan2(smoothGz.toDouble(), inPlaneVertical)).toFloat().coerceIn(-89f, 90f)
+
+        // Landscape/Scenery orientation-aware horizon & pitch (works in Portrait AND Landscape hold!)
+        val absX = abs(smoothGx)
+        val absY = abs(smoothGy)
+        isDeviceLandscape = absX > absY * 1.15f
+        val gInPlane = hypot(smoothGx.toDouble(), smoothGy.toDouble()).coerceAtLeast(0.5)
+        landscapeLensPitchUpDeg = (-Math.toDegrees(atan2(smoothGz.toDouble(), gInPlane))).toFloat().coerceIn(-89f, 89f)
+        landscapeHorizonRollDeg = if (isDeviceLandscape) {
+            // In landscape, gravity along X is main vertical; residual Y is horizon tilt
+            val signX = if (smoothGx >= 0f) 1.0 else -1.0
+            Math.toDegrees(atan2(-smoothGy.toDouble() * signX, absX.coerceAtLeast(0.5f).toDouble())).toFloat().coerceIn(-89f, 89f)
+        } else {
+            phoneRollLeftDeg
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {

@@ -37,6 +37,17 @@ enum class CameraAngleQuality {
     HIGH_ANGLE
 }
 
+enum class SceneCategory(val thaiLabel: String) {
+    UNKNOWN(""),
+    SKY_NATURE("วิวท้องฟ้าและธรรมชาติ"),
+    WATER("วิวผืนน้ำหรือทะเล"),
+    BUILDING("วิวอาคารและสถานที่"),
+    INDOOR("บรรยากาศภายในอาคาร"),
+    FOOD_DRINK("อาหารและเครื่องดื่ม"),
+    ELECTRONICS("อุปกรณ์อิเล็กทรอนิกส์"),
+    EVERYDAY_OBJECT("สิ่งของและของใช้ทั่วไป")
+}
+
 enum class GuidanceState {
     NO_FACE,
     TOO_CLOSE,
@@ -66,7 +77,21 @@ enum class GuidanceState {
     GROUP_ALIGNED_HOLDING,
     ALIGNED_MANUAL_READY,
     GROUP_ALIGNED_MANUAL_READY,
-    AUTO_CAPTURE_NOW
+    AUTO_CAPTURE_NOW,
+    // v10.0 Object/Food & Landscape/Scenery states
+    LENS_BLOCKED,
+    NO_FOOD,
+    NO_OBJECT,
+    OBJECT_TOO_CLOSE,
+    OBJECT_TOO_FAR,
+    TILT_DOWN_FOR_FOOD,
+    TILT_UP_FOR_FOOD,
+    FLATTEN_FOR_TOPDOWN,
+    OBJECT_ALIGNED_MANUAL_READY,
+    LANDSCAPE_TOO_HIGH,
+    LANDSCAPE_TOO_LOW,
+    LANDSCAPE_HOLD_STILL,
+    LANDSCAPE_ALIGNED_MANUAL_READY
 }
 
 data class FaceGuidanceResult(
@@ -85,7 +110,9 @@ data class FaceGuidanceResult(
     val eyesOpenChecked: Boolean = false,
     val eyesOpen: Boolean = true,
     val cameraAngleQuality: CameraAngleQuality = CameraAngleQuality.EYE_LEVEL,
-    val userSpaceBoxes: List<UserSpaceBox> = emptyList()
+    val userSpaceBoxes: List<UserSpaceBox> = emptyList(),
+    val sceneCategory: SceneCategory = SceneCategory.UNKNOWN,
+    val horizonRollDegrees: Float = 0f
 )
 
 /**

@@ -545,6 +545,20 @@
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnDescribeEditedWithAi"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_showcase_on"
+                android:contentDescription="ให้เอไอช่วยอธิบายรายละเอียดรูปนี้ฟรี โดยส่งไปยังแอปเอไอในเครื่องหรืออ่านจบในแอปด้วยคีย์ฟรีของคุณเอง"
+                android:focusable="true"
+                android:text="@string/btn_describe_with_ai"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnEditorBack"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"

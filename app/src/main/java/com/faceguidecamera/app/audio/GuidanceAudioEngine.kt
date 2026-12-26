@@ -11,6 +11,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import com.faceguidecamera.app.guidance.FaceGuidanceResult
 import com.faceguidecamera.app.guidance.GuidanceState
+import com.faceguidecamera.app.guidance.SceneCategory
 import com.faceguidecamera.app.settings.AppSettings
 import com.faceguidecamera.app.settings.VoiceProfile
 import java.util.Locale
@@ -40,6 +41,8 @@ class GuidanceAudioEngine(
     private var lastLowLightWarnMs: Long = 0L
     private var lastVibrateTimeMs: Long = 0L
     private var pendingTtsSpeech: String? = null
+    private var lastAnnouncedScene: SceneCategory = SceneCategory.UNKNOWN
+    private var lastSceneAnnounceMs: Long = 0L
 
     // Calm NO_FACE tracking: announce ONCE after brief confirmation, then stay quiet until a face appears
     private var noFaceFirstSeenMs: Long = 0L
@@ -135,8 +138,11 @@ class GuidanceAudioEngine(
         lastGuidance = result
         val now = SystemClock.elapsedRealtime()
 
-        // Track NO_FACE vs face-present transitions even while quiet
-        if (result.state == GuidanceState.NO_FACE) {
+        // Track NO_FACE / NO_FOOD / NO_OBJECT transitions even while quiet
+        val isEmptySubject = result.state == GuidanceState.NO_FACE ||
+            result.state == GuidanceState.NO_FOOD ||
+            result.state == GuidanceState.NO_OBJECT
+        if (isEmptySubject) {
             if (noFaceFirstSeenMs == 0L) {
                 noFaceFirstSeenMs = now
             }
@@ -165,8 +171,8 @@ class GuidanceAudioEngine(
         // 1. Stereo panning audio cues & countdown ticks (calm cadence, never overlap spoken voice)
         if (settings.audioCuesEnabled && cueVol > 0.01f && !voiceBusy) {
             when (result.state) {
-                GuidanceState.NO_FACE -> {
-                    // Silent when no face is found
+                GuidanceState.NO_FACE, GuidanceState.NO_FOOD, GuidanceState.NO_OBJECT, GuidanceState.LENS_BLOCKED -> {
+                    // Silent beeps when no subject or lens is blocked
                 }
                 GuidanceState.ALIGNED_HOLDING, GuidanceState.GROUP_ALIGNED_HOLDING -> {
                     if (lastSpokenState != result.state && now - lastAlignedChimeMs >= 3000L) {
@@ -178,14 +184,20 @@ class GuidanceAudioEngine(
                         lastCountdownTickMs = now
                     }
                 }
-                GuidanceState.ALIGNED_MANUAL_READY, GuidanceState.GROUP_ALIGNED_MANUAL_READY -> {
+                GuidanceState.ALIGNED_MANUAL_READY,
+                GuidanceState.GROUP_ALIGNED_MANUAL_READY,
+                GuidanceState.OBJECT_ALIGNED_MANUAL_READY,
+                GuidanceState.LANDSCAPE_ALIGNED_MANUAL_READY -> {
                     if (lastSpokenState != result.state && now - lastAlignedChimeMs >= 3000L) {
                         stereoPlayer.playAlignedChime(cueVol)
                         lastAlignedChimeMs = now
                         lastBeepTimeMs = now
                     }
                 }
-                GuidanceState.AUTO_CAPTURE_NOW, GuidanceState.EYES_CLOSED, GuidanceState.WAIT_FOR_SMILE -> {
+                GuidanceState.AUTO_CAPTURE_NOW,
+                GuidanceState.EYES_CLOSED,
+                GuidanceState.WAIT_FOR_SMILE,
+                GuidanceState.LANDSCAPE_HOLD_STILL -> {
                     // Handled by speech cue
                 }
                 else -> {
@@ -239,19 +251,48 @@ class GuidanceAudioEngine(
             return
         }
 
-        // 3b. Calm NO_FACE: speak ONCE after 1.3s of no face, then remain silent until a face enters
-        if (result.state == GuidanceState.NO_FACE) {
+        // 3b. Calm NO_FACE / NO_OBJECT: speak ONCE after 1.3s, then stay quiet until subject enters
+        if (isEmptySubject) {
             if (!hasAnnouncedNoFaceSinceLastFace &&
                 (now - noFaceFirstSeenMs >= 1300L) &&
                 (now >= lastSpokenTimeMs + 1200L) &&
                 !voiceBusy
             ) {
-                speakGuidanceClip(VoiceClip.NO_FACE, result.thaiPrompt)
+                val clip = clipForGuidanceState(result.state)
+                speakGuidanceClip(clip, result.thaiPrompt)
                 hasAnnouncedNoFaceSinceLastFace = true
-                lastSpokenState = GuidanceState.NO_FACE
+                lastSpokenState = result.state
                 lastSpokenTimeMs = now
             }
             return
+        }
+
+        // 3b-2. Calm scene atmosphere announcement in Landscape / Food mode when scene changes (never during countdown)
+        if (result.sceneCategory != SceneCategory.UNKNOWN &&
+            result.sceneCategory != lastAnnouncedScene &&
+            !isHoldingState &&
+            result.state != GuidanceState.LENS_BLOCKED &&
+            now - lastSceneAnnounceMs >= 7500L &&
+            now - lastSpokenTimeMs >= 1800L &&
+            !voiceBusy
+        ) {
+            val sceneClip = when (result.sceneCategory) {
+                SceneCategory.SKY_NATURE -> VoiceClip.SCENE_SKY_NATURE
+                SceneCategory.WATER -> VoiceClip.SCENE_WATER
+                SceneCategory.BUILDING -> VoiceClip.SCENE_BUILDING
+                SceneCategory.INDOOR -> VoiceClip.SCENE_INDOOR
+                SceneCategory.FOOD_DRINK -> VoiceClip.SCENE_FOOD
+                SceneCategory.ELECTRONICS -> VoiceClip.SCENE_ELECTRONICS
+                SceneCategory.EVERYDAY_OBJECT -> VoiceClip.SCENE_EVERYDAY_OBJECT
+                SceneCategory.UNKNOWN -> null
+            }
+            if (sceneClip != null) {
+                lastAnnouncedScene = result.sceneCategory
+                lastSceneAnnounceMs = now
+                speakGuidanceClip(sceneClip, sceneClip.fallbackText)
+                lastSpokenTimeMs = now + 900L
+                return
+            }
         }
 
         // 3c. Announce group face count change when entering multi-person view (>= 2 faces)
@@ -503,6 +544,8 @@ class GuidanceAudioEngine(
         lastAnnouncedGroupCount = 0
         noFaceFirstSeenMs = 0L
         hasAnnouncedNoFaceSinceLastFace = false
+        lastAnnouncedScene = SceneCategory.UNKNOWN
+        lastSceneAnnounceMs = 0L
     }
 
     private fun speakGuidanceClip(clip: VoiceClip, fallbackText: String) {
@@ -573,6 +616,19 @@ class GuidanceAudioEngine(
         GuidanceState.ALIGNED_MANUAL_READY -> VoiceClip.ALIGNED_MANUAL_READY
         GuidanceState.GROUP_ALIGNED_MANUAL_READY -> VoiceClip.GROUP_ALIGNED_MANUAL
         GuidanceState.AUTO_CAPTURE_NOW -> VoiceClip.AUTO_CAPTURE_NOW
+        GuidanceState.LENS_BLOCKED -> VoiceClip.LENS_BLOCKED
+        GuidanceState.NO_FOOD -> VoiceClip.OBJ_NO_FOOD
+        GuidanceState.NO_OBJECT -> VoiceClip.OBJ_NO_ITEM
+        GuidanceState.OBJECT_TOO_CLOSE -> VoiceClip.OBJ_TOO_CLOSE
+        GuidanceState.OBJECT_TOO_FAR -> VoiceClip.OBJ_TOO_FAR
+        GuidanceState.TILT_DOWN_FOR_FOOD -> VoiceClip.OBJ_TILT_DOWN
+        GuidanceState.TILT_UP_FOR_FOOD -> VoiceClip.OBJ_TILT_UP
+        GuidanceState.FLATTEN_FOR_TOPDOWN -> VoiceClip.OBJ_FLATTEN_90
+        GuidanceState.OBJECT_ALIGNED_MANUAL_READY -> VoiceClip.OBJ_ALIGNED_MANUAL
+        GuidanceState.LANDSCAPE_TOO_HIGH -> VoiceClip.LAND_TOO_HIGH
+        GuidanceState.LANDSCAPE_TOO_LOW -> VoiceClip.LAND_TOO_LOW
+        GuidanceState.LANDSCAPE_HOLD_STILL -> VoiceClip.LAND_HOLD_STILL
+        GuidanceState.LANDSCAPE_ALIGNED_MANUAL_READY -> VoiceClip.LAND_ALIGNED_MANUAL
     }
 
     private fun vibrateOneShot(durationMs: Long) {

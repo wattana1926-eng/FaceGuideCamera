@@ -114,19 +114,44 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Primary AI Edit Button -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnEditPhoto"
+        <!-- Primary AI Edit & AI Describe Row -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_shutter_button"
-            android:focusable="true"
-            android:text="@string/btn_edit_photo"
-            android:textAllCaps="false"
-            android:textColor="@color/button_primary_text"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnEditPhoto"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_shutter_button"
+                android:focusable="true"
+                android:paddingHorizontal="6dp"
+                android:text="@string/btn_edit_photo"
+                android:textAllCaps="false"
+                android:textColor="@color/button_primary_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnDescribeWithAi"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_showcase_on"
+                android:contentDescription="ให้เอไอช่วยอธิบายรายละเอียดรูปนี้ฟรี โดยส่งไปยังแอปเอไอในเครื่องหรืออ่านจบในแอปด้วยคีย์ฟรีของคุณเอง"
+                android:focusable="true"
+                android:paddingHorizontal="6dp"
+                android:text="@string/btn_describe_with_ai"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <!-- Pick Any Photo From Device Gallery -->
         <androidx.appcompat.widget.AppCompatButton

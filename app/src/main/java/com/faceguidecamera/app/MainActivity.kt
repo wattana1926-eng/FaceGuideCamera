@@ -25,13 +25,19 @@ import com.faceguidecamera.app.databinding.ActivityMainBinding
 import com.faceguidecamera.app.guidance.CameraAngleQuality
 import com.faceguidecamera.app.guidance.FaceAlignmentEvaluator
 import com.faceguidecamera.app.guidance.FaceGuidanceResult
+import com.faceguidecamera.app.guidance.LandscapeEvaluator
+import com.faceguidecamera.app.guidance.ObjectFoodEvaluator
+import com.faceguidecamera.app.guidance.SceneCategory
+import com.faceguidecamera.app.guidance.ThaiSceneClassifier
 import com.faceguidecamera.app.review.PhotoQualityReport
 import com.faceguidecamera.app.review.PhotoQualityStore
 import com.faceguidecamera.app.settings.AppSettings
 import com.faceguidecamera.app.settings.BlinkGuardMode
 import com.faceguidecamera.app.settings.CaptureMode
 import com.faceguidecamera.app.settings.FlashModeOption
+import com.faceguidecamera.app.settings.FoodAnglePreset
 import com.faceguidecamera.app.settings.FramingPreset
+import com.faceguidecamera.app.settings.ShootingSubjectMode
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
@@ -43,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tiltMonitor: CameraTiltMonitor
     private lateinit var qualityStore: PhotoQualityStore
     private val alignmentEvaluator = FaceAlignmentEvaluator()
+    private val objectFoodEvaluator = ObjectFoodEvaluator()
+    private val landscapeEvaluator = LandscapeEvaluator()
 
     private var isGuidancePaused = false
     private var isCapturing = false
@@ -161,6 +169,13 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnGrantCamera.setOnClickListener { requestCameraPermissions() }
 
+        // 4-Mode Shooting Subject Selector (Portrait | Food | Object | Landscape)
+        binding.btnSubjectPortrait.setOnClickListener { selectSubjectMode(ShootingSubjectMode.PORTRAIT) }
+        binding.btnSubjectFood.setOnClickListener { selectSubjectMode(ShootingSubjectMode.FOOD) }
+        binding.btnSubjectObject.setOnClickListener { selectSubjectMode(ShootingSubjectMode.OBJECT) }
+        binding.btnSubjectLandscape.setOnClickListener { selectSubjectMode(ShootingSubjectMode.LANDSCAPE) }
+        binding.btnFoodAnglePreset.setOnClickListener { toggleFoodAnglePreset() }
+
         // Flagship AI Smart Showcase Toggles
         binding.btnEyeLevel.setOnClickListener { toggleEyeLevelGuard() }
         binding.btnBlinkGuard.setOnClickListener { cycleBlinkGuardMode() }
@@ -217,6 +232,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun startCameraSession(announceSwitch: Boolean) {
         alignmentEvaluator.reset()
+        objectFoodEvaluator.reset()
+        landscapeEvaluator.reset()
         audioEngine.resetGuidanceThrottle()
         val isFront = settings.isFrontCamera
         cameraController.startCamera(
@@ -225,6 +242,7 @@ class MainActivity : AppCompatActivity() {
             isFrontCamera = isFront,
             flashMode = settings.flashMode,
             framingPreset = settings.framingPreset,
+            subjectMode = settings.shootingSubjectMode,
             onStarted = {
                 hasCameraStarted = true
                 if (!hasPlayedWelcome) {
@@ -255,22 +273,58 @@ class MainActivity : AppCompatActivity() {
         }
 
         val now = SystemClock.elapsedRealtime()
-        val lensPitchUpDeg = tiltMonitor.getCameraLensPitchUpDegrees(settings.isFrontCamera)
-        val phoneRollLeftDeg = tiltMonitor.getPhoneRollLeftDegrees()
-        val result = alignmentEvaluator.evaluate(
-            faces = analysis.faces,
-            isFrontCamera = settings.isFrontCamera,
-            captureMode = settings.captureMode,
-            autoCaptureHoldMs = settings.autoCaptureHoldMs,
-            nowMs = now,
-            blinkGuardMode = settings.blinkGuardMode,
-            smileShutterEnabled = settings.smileShutterEnabled,
-            averageLuma = analysis.averageLuma,
-            cameraLensPitchUpDeg = lensPitchUpDeg,
-            phoneRollLeftDeg = phoneRollLeftDeg,
-            eyeLevelGuardEnabled = settings.eyeLevelGuardEnabled,
-            framingPreset = settings.framingPreset
-        )
+        val result = when (settings.shootingSubjectMode) {
+            ShootingSubjectMode.PORTRAIT -> {
+                val lensPitchUpDeg = tiltMonitor.getCameraLensPitchUpDegrees(settings.isFrontCamera)
+                val phoneRollLeftDeg = tiltMonitor.getPhoneRollLeftDegrees()
+                alignmentEvaluator.evaluate(
+                    faces = analysis.faces,
+                    isFrontCamera = settings.isFrontCamera,
+                    captureMode = settings.captureMode,
+                    autoCaptureHoldMs = settings.autoCaptureHoldMs,
+                    nowMs = now,
+                    blinkGuardMode = settings.blinkGuardMode,
+                    smileShutterEnabled = settings.smileShutterEnabled,
+                    averageLuma = analysis.averageLuma,
+                    cameraLensPitchUpDeg = lensPitchUpDeg,
+                    phoneRollLeftDeg = phoneRollLeftDeg,
+                    eyeLevelGuardEnabled = settings.eyeLevelGuardEnabled,
+                    framingPreset = settings.framingPreset
+                )
+            }
+
+            ShootingSubjectMode.FOOD, ShootingSubjectMode.OBJECT -> {
+                val scene = ThaiSceneClassifier.classify(analysis.sceneLabels)
+                objectFoodEvaluator.evaluate(
+                    objects = analysis.objects,
+                    foodAnglePreset = settings.foodAnglePreset,
+                    backCameraDownwardDeg = tiltMonitor.getBackCameraDownwardAngleDegrees(),
+                    phoneRollLeftDeg = tiltMonitor.getPhoneRollLeftDegrees(),
+                    captureMode = settings.captureMode,
+                    autoCaptureHoldMs = settings.autoCaptureHoldMs,
+                    nowMs = now,
+                    averageLuma = analysis.averageLuma,
+                    sharpnessScore = analysis.sharpnessScore,
+                    sceneCategory = scene,
+                    enforceFoodAngle = settings.shootingSubjectMode == ShootingSubjectMode.FOOD
+                )
+            }
+
+            ShootingSubjectMode.LANDSCAPE -> {
+                landscapeEvaluator.evaluate(
+                    sceneLabels = analysis.sceneLabels,
+                    lensPitchUpDeg = tiltMonitor.getLandscapeLensPitchUpDegrees(),
+                    horizonRollDeg = tiltMonitor.getLandscapeHorizonRollDegrees(),
+                    isDeviceLandscape = tiltMonitor.isDeviceHeldLandscape(),
+                    captureMode = settings.captureMode,
+                    autoCaptureHoldMs = settings.autoCaptureHoldMs,
+                    nowMs = now,
+                    averageLuma = analysis.averageLuma,
+                    sharpnessScore = analysis.sharpnessScore,
+                    motionDelta = analysis.motionDelta
+                )
+            }
+        }
         latestGuidanceResult = result
 
         renderGuidanceUi(result)
@@ -291,7 +345,9 @@ class MainActivity : AppCompatActivity() {
             aligned = result.isAligned,
             progress = result.holdProgress,
             countdown = result.countdownNumber,
-            guideCenterY = guideY
+            guideCenterY = guideY,
+            mode = settings.shootingSubjectMode,
+            horizonRollDegrees = result.horizonRollDegrees
         )
 
         val (bgRes, textRes) = when {
@@ -338,10 +394,19 @@ class MainActivity : AppCompatActivity() {
         snapGuidance: FaceGuidanceResult?,
         clearFrontFlash: Boolean
     ) {
-        val rollForAutoLevel = if (settings.eyeLevelGuardEnabled) {
-            tiltMonitor.getPhoneRollLeftDegrees()
-        } else {
-            0f
+        val rollForAutoLevel = when (settings.shootingSubjectMode) {
+            ShootingSubjectMode.PORTRAIT -> {
+                if (settings.eyeLevelGuardEnabled) tiltMonitor.getPhoneRollLeftDegrees() else 0f
+            }
+            ShootingSubjectMode.FOOD -> {
+                if (settings.foodAnglePreset == FoodAnglePreset.ANGLE_45) tiltMonitor.getPhoneRollLeftDegrees() else 0f
+            }
+            ShootingSubjectMode.OBJECT -> {
+                if (tiltMonitor.getBackCameraDownwardAngleDegrees() < 70f) tiltMonitor.getPhoneRollLeftDegrees() else 0f
+            }
+            ShootingSubjectMode.LANDSCAPE -> {
+                tiltMonitor.getLandscapeHorizonRollDegrees()
+            }
         }
         cameraController.takePhoto(
             autoLevelRollDegrees = rollForAutoLevel,
@@ -351,7 +416,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 isCapturing = false
                 binding.btnCapture.isEnabled = true
-                alignmentEvaluator.notifyPhotoCaptured(SystemClock.elapsedRealtime())
+                val doneNow = SystemClock.elapsedRealtime()
+                alignmentEvaluator.notifyPhotoCaptured(doneNow)
+                objectFoodEvaluator.notifyPhotoCaptured(doneNow)
+                landscapeEvaluator.notifyPhotoCaptured(doneNow)
 
                 val report = PhotoQualityReport(
                     fileName = fileName,
@@ -362,7 +430,9 @@ class MainActivity : AppCompatActivity() {
                     isSmiling = snapGuidance?.isSmiling ?: false,
                     eyesChecked = snapGuidance?.eyesOpenChecked ?: false,
                     eyesOpen = snapGuidance?.eyesOpen ?: true,
-                    angleQuality = snapGuidance?.cameraAngleQuality ?: CameraAngleQuality.EYE_LEVEL
+                    angleQuality = snapGuidance?.cameraAngleQuality ?: CameraAngleQuality.EYE_LEVEL,
+                    subjectMode = settings.shootingSubjectMode,
+                    sceneCategory = snapGuidance?.sceneCategory ?: SceneCategory.UNKNOWN
                 )
                 qualityStore.save(report)
 
@@ -388,6 +458,59 @@ class MainActivity : AppCompatActivity() {
                 audioEngine.announceErrorClip(VoiceClip.CAPTURE_ERROR)
             }
         )
+    }
+
+    private fun selectSubjectMode(mode: ShootingSubjectMode) {
+        val changed = settings.shootingSubjectMode != mode
+        settings.shootingSubjectMode = mode
+        alignmentEvaluator.reset()
+        objectFoodEvaluator.reset()
+        landscapeEvaluator.reset()
+        audioEngine.resetGuidanceThrottle()
+
+        // Food/Objects & Landscape naturally use the rear camera; returning to Portrait restores front camera automatically!
+        val shouldSwitchToBack = mode != ShootingSubjectMode.PORTRAIT && settings.isFrontCamera
+        val shouldSwitchToFront = mode == ShootingSubjectMode.PORTRAIT && changed && !settings.isFrontCamera
+        val cameraChanged = shouldSwitchToBack || shouldSwitchToFront
+        if (shouldSwitchToBack) {
+            settings.isFrontCamera = false
+        } else if (shouldSwitchToFront) {
+            settings.isFrontCamera = true
+        }
+        if (cameraChanged) {
+            refreshControlLabels()
+            if (hasCameraPermission()) {
+                startCameraSession(announceSwitch = false)
+            }
+        } else {
+            cameraController.setSubjectMode(mode)
+            refreshControlLabels()
+        }
+
+        val clip = when (mode) {
+            ShootingSubjectMode.PORTRAIT -> VoiceClip.SUBJECT_PORTRAIT
+            ShootingSubjectMode.FOOD -> VoiceClip.SUBJECT_FOOD
+            ShootingSubjectMode.OBJECT -> VoiceClip.SUBJECT_OBJECT
+            ShootingSubjectMode.LANDSCAPE -> VoiceClip.SUBJECT_LANDSCAPE
+        }
+        if (changed || cameraChanged) {
+            updateStatusBanner(
+                text = clip.fallbackText,
+                bgColorRes = R.color.status_idle_bg,
+                textColorRes = R.color.status_idle_text
+            )
+        }
+        audioEngine.announceClip(clip, playTone = true)
+    }
+
+    private fun toggleFoodAnglePreset() {
+        val next = settings.foodAnglePreset.next()
+        settings.foodAnglePreset = next
+        objectFoodEvaluator.reset()
+        audioEngine.resetGuidanceThrottle()
+        refreshControlLabels()
+        val clip = if (next == FoodAnglePreset.ANGLE_45) VoiceClip.FOOD_ANGLE_45 else VoiceClip.FOOD_ANGLE_90
+        audioEngine.announceClip(clip, playTone = true)
     }
 
     private fun toggleEyeLevelGuard() {
@@ -546,6 +669,45 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshControlLabels() {
+        // 4-Mode Subject Selector Styling & TalkBack Accessibility
+        val subjectMode = settings.shootingSubjectMode
+        binding.btnSubjectPortrait.setBackgroundResource(
+            if (subjectMode == ShootingSubjectMode.PORTRAIT) R.drawable.bg_active_button else R.drawable.bg_accessible_button
+        )
+        binding.btnSubjectFood.setBackgroundResource(
+            if (subjectMode == ShootingSubjectMode.FOOD) R.drawable.bg_active_button else R.drawable.bg_accessible_button
+        )
+        binding.btnSubjectObject.setBackgroundResource(
+            if (subjectMode == ShootingSubjectMode.OBJECT) R.drawable.bg_active_button else R.drawable.bg_accessible_button
+        )
+        binding.btnSubjectLandscape.setBackgroundResource(
+            if (subjectMode == ShootingSubjectMode.LANDSCAPE) R.drawable.bg_active_button else R.drawable.bg_accessible_button
+        )
+        binding.btnSubjectPortrait.contentDescription =
+            "โหมดถ่ายบุคคล ${if (subjectMode == ShootingSubjectMode.PORTRAIT) "กำลังเลือกอยู่" else "แตะเพื่อสลับเป็นโหมดถ่ายบุคคล"}"
+        binding.btnSubjectFood.contentDescription =
+            "โหมดถ่ายอาหาร ${if (subjectMode == ShootingSubjectMode.FOOD) "กำลังเลือกอยู่" else "แตะเพื่อสลับไปถ่ายจานอาหารหรือเครื่องดื่ม พร้อมจัดมุม 45 และ 90 องศา"}"
+        binding.btnSubjectObject.contentDescription =
+            "โหมดถ่ายสิ่งของ ${if (subjectMode == ShootingSubjectMode.OBJECT) "กำลังเลือกอยู่" else "แตะเพื่อสลับไปถ่ายสิ่งของทั่วไปโดยไม่ต้องก้มกล้อง"}"
+        binding.btnSubjectLandscape.contentDescription =
+            "โหมดถ่ายวิวและสถานที่ ${if (subjectMode == ShootingSubjectMode.LANDSCAPE) "กำลังเลือกอยู่" else "แตะเพื่อสลับไปถ่ายวิวมุมกว้างพร้อมระดับน้ำ"}"
+
+        val isPortrait = subjectMode == ShootingSubjectMode.PORTRAIT
+        val isFood = subjectMode == ShootingSubjectMode.FOOD
+        binding.tvShowcaseHeader.visibility = if (isPortrait) View.VISIBLE else View.GONE
+        binding.aiShowcaseRow.visibility = if (isPortrait) View.VISIBLE else View.GONE
+        binding.btnFoodAnglePreset.visibility = if (isFood) View.VISIBLE else View.GONE
+
+        val foodAngle = settings.foodAnglePreset
+        binding.btnFoodAnglePreset.text = getString(
+            if (foodAngle == FoodAnglePreset.ANGLE_45) R.string.food_angle_45_label else R.string.food_angle_90_label
+        )
+        binding.btnFoodAnglePreset.contentDescription = if (foodAngle == FoodAnglePreset.ANGLE_45) {
+            "มุมถ่ายอาหารเฉียง 45 องศา สำหรับมุมรีวิวอาหาร แตะเพื่อเปลี่ยนเป็นมุมท็อป 90 องศาขนานพื้นโต๊ะ"
+        } else {
+            "มุมถ่ายอาหารท็อป 90 องศา วางมือถือขนานพื้นโต๊ะ แตะเพื่อเปลี่ยนเป็นมุมเฉียง 45 องศา"
+        }
+
         // Showcase AI Modes (with short helpful purpose & who-it's-for guidance)
         val eyeOn = settings.eyeLevelGuardEnabled
         binding.btnEyeLevel.text = getString(if (eyeOn) R.string.showcase_eye_level_on else R.string.showcase_eye_level_off)
@@ -609,14 +771,25 @@ class MainActivity : AppCompatActivity() {
     private fun refreshSubStatus(holdProgress: Float, faceCount: Int) {
         val modeText = if (settings.captureMode == CaptureMode.AUTO) "ถ่ายอัตโนมัติ" else "กดถ่ายเอง"
         val camText = if (settings.isFrontCamera) "กล้องหน้า" else "กล้องหลัง"
-        val frameText = if (settings.framingPreset == FramingPreset.CLOSE_UP) "ระยะใกล้" else "ครึ่งตัว"
-        val peopleText = if (faceCount >= 2) " • $faceCount คน" else ""
+        val subjectLabel = when (settings.shootingSubjectMode) {
+            ShootingSubjectMode.PORTRAIT -> if (settings.framingPreset == FramingPreset.CLOSE_UP) "บุคคล•ใกล้" else "บุคคล•ครึ่งตัว"
+            ShootingSubjectMode.FOOD -> if (settings.foodAnglePreset == FoodAnglePreset.ANGLE_45) "อาหาร•45°" else "อาหาร•90° ท็อป"
+            ShootingSubjectMode.OBJECT -> {
+                val scene = latestGuidanceResult?.sceneCategory ?: SceneCategory.UNKNOWN
+                if (scene == SceneCategory.ELECTRONICS) "สิ่งของ•อุปกรณ์ไอที" else "สิ่งของ"
+            }
+            ShootingSubjectMode.LANDSCAPE -> {
+                val scene = latestGuidanceResult?.sceneCategory ?: SceneCategory.UNKNOWN
+                if (scene != SceneCategory.UNKNOWN) "วิว•${scene.thaiLabel}" else "วิว/สถานที่"
+            }
+        }
+        val peopleText = if (settings.shootingSubjectMode == ShootingSubjectMode.PORTRAIT && faceCount >= 2) " • $faceCount คน" else ""
         val holdText = if (settings.captureMode == CaptureMode.AUTO && holdProgress > 0.05f) {
             " • ล็อก ${(holdProgress * 100).roundToInt()}%"
         } else {
             ""
         }
-        binding.tvSubStatus.text = "$camText • $modeText • $frameText$peopleText$holdText"
+        binding.tvSubStatus.text = "$subjectLabel • $camText • $modeText$peopleText$holdText"
     }
 
     private fun updateStatusBanner(text: String, bgColorRes: Int, textColorRes: Int) {
@@ -644,6 +817,32 @@ class MainActivity : AppCompatActivity() {
             KeyEvent.KEYCODE_CAMERA, KeyEvent.KEYCODE_SPACE -> {
                 triggerPhotoCapture(isAuto = false)
                 return true
+            }
+            KeyEvent.KEYCODE_1 -> {
+                selectSubjectMode(ShootingSubjectMode.PORTRAIT)
+                return true
+            }
+            KeyEvent.KEYCODE_2 -> {
+                selectSubjectMode(ShootingSubjectMode.FOOD)
+                return true
+            }
+            KeyEvent.KEYCODE_3 -> {
+                selectSubjectMode(ShootingSubjectMode.OBJECT)
+                return true
+            }
+            KeyEvent.KEYCODE_4 -> {
+                selectSubjectMode(ShootingSubjectMode.LANDSCAPE)
+                return true
+            }
+            KeyEvent.KEYCODE_J -> {
+                selectSubjectMode(settings.shootingSubjectMode.next())
+                return true
+            }
+            KeyEvent.KEYCODE_A -> {
+                if (settings.shootingSubjectMode == ShootingSubjectMode.FOOD) {
+                    toggleFoodAnglePreset()
+                    return true
+                }
             }
             KeyEvent.KEYCODE_E -> {
                 toggleEyeLevelGuard()

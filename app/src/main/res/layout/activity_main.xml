@@ -124,8 +124,78 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Flagship AI Smart Features Showcase Section -->
+        <!-- 4-Mode Shooting Subject Selector (Portrait | Food | Object | Landscape) -->
+        <LinearLayout
+            android:id="@+id/subjectModeRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSubjectPortrait"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_active_button"
+                android:focusable="true"
+                android:paddingHorizontal="2dp"
+                android:text="@string/subject_portrait_short"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSubjectFood"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:focusable="true"
+                android:paddingHorizontal="2dp"
+                android:text="@string/subject_food_short"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSubjectObject"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:focusable="true"
+                android:paddingHorizontal="2dp"
+                android:text="@string/subject_object_short"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSubjectLandscape"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:focusable="true"
+                android:paddingHorizontal="2dp"
+                android:text="@string/subject_landscape_short"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Flagship AI Smart Features Showcase Section (Portrait Mode) -->
         <TextView
+            android:id="@+id/tvShowcaseHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
@@ -200,6 +270,21 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- Food & Object Angle Toggle (Visible only in OBJECT_FOOD Mode) -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnFoodAnglePreset"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_showcase_on"
+            android:focusable="true"
+            android:paddingHorizontal="8dp"
+            android:text="@string/food_angle_45_label"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <!-- Row 1: Mode, Camera, Flash -->
         <LinearLayout

@@ -93,6 +93,13 @@
     <string name="btn_pick_gallery_review">เลือกรูปจากแกลเลอรีมาแต่ง (AI)</string>
     <string name="cd_pick_gallery">เลือกรูปจากแกลเลอรีในเครื่องเข้ามาตรวจความเอียงและแต่งรูปด้วยเอไอ</string>
     <string name="btn_auto_straighten_default">ปรับรูปให้ตรงอัตโนมัติ</string>
+    <string name="subject_portrait_short">บุคคล</string>
+    <string name="subject_food_short">อาหาร</string>
+    <string name="subject_object_short">สิ่งของ</string>
+    <string name="subject_landscape_short">วิว</string>
+    <string name="food_angle_45_label">มุมถ่ายอาหาร: เฉียง 45° (รีวิวอาหาร)</string>
+    <string name="food_angle_90_label">มุมถ่ายอาหาร: ท็อป 90° (ขนานพื้นโต๊ะ)</string>
+    <string name="btn_describe_with_ai">ให้ AI อธิบายรูปนี้</string>
 
     <!-- Initial / Permission Messages -->
     <string name="status_initializing">กำลังเปิดกล้องและเตรียมระบบเสียงนำทาง</string>

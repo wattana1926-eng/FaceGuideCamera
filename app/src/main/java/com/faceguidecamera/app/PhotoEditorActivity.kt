@@ -8,6 +8,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.widget.SeekBar
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.lifecycle.lifecycleScope
@@ -22,6 +23,7 @@ import com.faceguidecamera.app.editor.LoadedPhotoContext
 import com.faceguidecamera.app.editor.PhotoEditParams
 import com.faceguidecamera.app.editor.PhotoEditorEngine
 import com.faceguidecamera.app.editor.PhotoPreset
+import com.faceguidecamera.app.review.AiImageDescriber
 import com.faceguidecamera.app.settings.AppSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -43,6 +45,7 @@ class PhotoEditorActivity : AppCompatActivity() {
     private var showingBeforeOriginal = false
     private var suppressSliderCallbacks = false
     private var renderJob: Job? = null
+    private var aiDescDialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +84,7 @@ class PhotoEditorActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        aiDescDialog?.dismiss()
         renderJob?.cancel()
         recycleRenderedBitmap()
         photoContext?.sourceBitmap?.recycle()
@@ -102,6 +106,7 @@ class PhotoEditorActivity : AppCompatActivity() {
         binding.btnResetEdit.setOnClickListener { resetToOriginal() }
         binding.btnSaveCopy.setOnClickListener { saveEditedCopy() }
         binding.btnShareEdited.setOnClickListener { shareSavedEditedCopy() }
+        binding.btnDescribeEditedWithAi.setOnClickListener { triggerEditorAiDescription() }
         binding.btnEditorBack.setOnClickListener { finish() }
 
         binding.seekEditBrightness.setOnSeekBarChangeListener(editorSeekListener { progress ->
@@ -494,6 +499,119 @@ class PhotoEditorActivity : AppCompatActivity() {
         startActivity(Intent.createChooser(shareIntent, getString(R.string.review_share_chooser)))
     }
 
+    private fun triggerEditorAiDescription() {
+        val targetUri = savedEditedUri ?: photoContext?.sourceUri ?: return
+        val userKey = settings.userGeminiApiKey
+        if (userKey.isNotEmpty()) {
+            binding.btnDescribeEditedWithAi.isEnabled = false
+            binding.progressEditor.visibility = View.VISIBLE
+            binding.tvEditorStatus.text = "กำลังส่งรูปให้ Gemini AI อธิบาย (ใช้คีย์ฟรีของคุณ)..."
+            audioEngine.announceClip(VoiceClip.AI_DESC_SENDING, playTone = true)
+
+            lifecycleScope.launch {
+                val result = AiImageDescriber.describeWithUserGeminiKey(this@PhotoEditorActivity, targetUri, userKey)
+                binding.progressEditor.visibility = View.GONE
+                binding.btnDescribeEditedWithAi.isEnabled = true
+                if (result.success) {
+                    binding.tvEditorStatus.text = result.descriptionThai
+                    audioEngine.announceAction(result.descriptionThai, playTone = true)
+                    showEditorAiResultDialog(targetUri, result.descriptionThai)
+                } else {
+                    val err = result.errorThai ?: "ไม่สามารถเชื่อมต่อ AI ได้"
+                    binding.tvEditorStatus.text = err
+                    audioEngine.announceError(err)
+                    showEditorFreeAiChooser(targetUri)
+                }
+            }
+        } else {
+            showEditorFreeAiChooser(targetUri)
+        }
+    }
+
+    private fun showEditorAiResultDialog(photoUri: Uri, descriptionText: String) {
+        aiDescDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("คำอธิบายรูปจาก AI")
+            .setMessage(descriptionText)
+            .setPositiveButton("ฟังซ้ำ") { _, _ ->
+                audioEngine.announceAction(descriptionText, playTone = true)
+                showEditorAiResultDialog(photoUri, descriptionText)
+            }
+            .setNeutralButton("ส่งถามแอป AI อื่น") { _, _ ->
+                showEditorFreeAiChooser(photoUri)
+            }
+            .setNegativeButton("ปิด") { d, _ ->
+                audioEngine.stopSpeechNow()
+                d.dismiss()
+            }
+            .create()
+        dialog.setOnKeyListener { d, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                audioEngine.stopSpeechNow()
+                d.dismiss()
+                true
+            } else {
+                false
+            }
+        }
+        aiDescDialog = dialog
+        dialog.show()
+    }
+
+    private fun showEditorFreeAiChooser(photoUri: Uri) {
+        AiImageDescriber.copyPromptToClipboard(this)
+        val installedAi = AiImageDescriber.findInstalledAiApps(this)
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+
+        for (app in installedAi) {
+            labels.add("ส่งตรงไปยัง ${app.displayName} (ฟรี)")
+            actions.add {
+                audioEngine.stopSpeechNow()
+                try {
+                    startActivity(AiImageDescriber.buildShareToAiIntent(this, photoUri, app.packageName))
+                } catch (_: Throwable) {
+                    startActivity(AiImageDescriber.buildShareToAiIntent(this, photoUri, null))
+                }
+            }
+        }
+        labels.add("เลือกแอป AI หรือแอปอื่นในเครื่อง...")
+        actions.add {
+            audioEngine.stopSpeechNow()
+            startActivity(AiImageDescriber.buildShareToAiIntent(this, photoUri, null))
+        }
+        labels.add("ตั้งค่าคีย์ Gemini ฟรีของตัวเอง (อ่านจบในแอป)")
+        actions.add {
+            audioEngine.stopSpeechNow()
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        val hintSuffix = if (savedEditedUri == null && !currentParams.isUnmodified()) {
+            " (แนะนำกดบันทึกเป็นไฟล์ใหม่ก่อน เพื่อให้ AI เห็นรูปที่แต่งแล้ว)"
+        } else {
+            ""
+        }
+        aiDescDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("ให้ AI อธิบายรูปนี้ฟรี$hintSuffix")
+            .setItems(labels.toTypedArray()) { _, which ->
+                actions.getOrNull(which)?.invoke()
+            }
+            .setNegativeButton("ยกเลิก") { d, _ -> d.dismiss() }
+            .create()
+        dialog.setOnKeyListener { d, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                d.dismiss()
+                true
+            } else {
+                false
+            }
+        }
+        aiDescDialog = dialog
+        dialog.show()
+        audioEngine.announceClip(VoiceClip.AI_DESC_SHARE_READY, playTone = true)
+    }
+
     private fun pushUndoState() {
         if (undoStack.size >= 15) {
             undoStack.removeFirst()
@@ -621,6 +739,7 @@ class PhotoEditorActivity : AppCompatActivity() {
         binding.btnUndo.isEnabled = enabled && undoStack.isNotEmpty()
         binding.btnResetEdit.isEnabled = enabled
         binding.btnSaveCopy.isEnabled = enabled
+        binding.btnDescribeEditedWithAi.isEnabled = enabled
         binding.seekEditBrightness.isEnabled = enabled
         binding.btnBrightnessMinus.isEnabled = enabled
         binding.btnBrightnessPlus.isEnabled = enabled
@@ -714,6 +833,10 @@ class PhotoEditorActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_S -> {
                 saveEditedCopy()
+                return true
+            }
+            KeyEvent.KEYCODE_I -> {
+                triggerEditorAiDescription()
                 return true
             }
             KeyEvent.KEYCODE_X -> {

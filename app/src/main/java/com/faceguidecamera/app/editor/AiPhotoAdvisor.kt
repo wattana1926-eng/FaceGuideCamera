@@ -2,6 +2,7 @@ package com.faceguidecamera.app.editor
 
 import com.faceguidecamera.app.audio.VoiceClip
 import com.faceguidecamera.app.guidance.NormalizedFace
+import com.faceguidecamera.app.guidance.SceneCategory
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -14,7 +15,8 @@ data class AiPhotoDiagnostics(
     val sharpnessScore: Float,
     val colorCastWarmth: Float,
     val hasPersonMask: Boolean,
-    val tiltResult: ImageTiltResult = ImageTiltResult()
+    val tiltResult: ImageTiltResult = ImageTiltResult(),
+    val sceneCategory: SceneCategory = SceneCategory.UNKNOWN
 ) {
     // Unified, realistic thresholds matching PhotoQualityReport so Review & AI Editor always agree!
     val isBacklit: Boolean
@@ -56,7 +58,19 @@ data class AiPhotoDiagnostics(
     fun buildDiagnosticThaiReport(): String {
         val parts = mutableListOf<String>()
         when {
-            faceCount <= 0 -> parts.add("ไม่พบใบหน้าในรูปนี้")
+            faceCount <= 0 -> {
+                val sceneText = when (sceneCategory) {
+                    SceneCategory.FOOD_DRINK -> "รูปอาหารและเครื่องดื่ม"
+                    SceneCategory.ELECTRONICS -> "รูปอุปกรณ์อิเล็กทรอนิกส์"
+                    SceneCategory.EVERYDAY_OBJECT -> "รูปสิ่งของและของใช้ทั่วไป"
+                    SceneCategory.SKY_NATURE -> "รูปวิวท้องฟ้าและธรรมชาติ"
+                    SceneCategory.WATER -> "รูปวิวผืนน้ำหรือทะเล"
+                    SceneCategory.BUILDING -> "รูปวิวอาคารและสถานที่"
+                    SceneCategory.INDOOR -> "รูปบรรยากาศภายในอาคาร"
+                    SceneCategory.UNKNOWN -> "รูปสิ่งของและวัตถุทั่วไป"
+                }
+                parts.add(sceneText)
+            }
             faceCount == 1 -> parts.add("พบ 1 คน")
             else -> parts.add("พบ $faceCount คน")
         }
@@ -94,7 +108,20 @@ data class AiPhotoDiagnostics(
     fun buildDiagnosticVoiceClips(): List<VoiceClip> {
         val clips = mutableListOf<VoiceClip>()
         when {
-            faceCount <= 0 -> clips.add(VoiceClip.Q_NO_FACE)
+            faceCount <= 0 -> {
+                clips.add(
+                    when (sceneCategory) {
+                        SceneCategory.FOOD_DRINK -> VoiceClip.SCENE_FOOD
+                        SceneCategory.ELECTRONICS -> VoiceClip.SCENE_ELECTRONICS
+                        SceneCategory.EVERYDAY_OBJECT -> VoiceClip.SCENE_EVERYDAY_OBJECT
+                        SceneCategory.SKY_NATURE -> VoiceClip.SCENE_SKY_NATURE
+                        SceneCategory.WATER -> VoiceClip.SCENE_WATER
+                        SceneCategory.BUILDING -> VoiceClip.SCENE_BUILDING
+                        SceneCategory.INDOOR -> VoiceClip.SCENE_INDOOR
+                        SceneCategory.UNKNOWN -> VoiceClip.Q_SUBJECT_OBJECT
+                    }
+                )
+            }
             faceCount == 1 -> clips.add(VoiceClip.Q_ONE_PERSON)
             faceCount == 2 -> clips.add(VoiceClip.GROUP_2)
             faceCount == 3 -> clips.add(VoiceClip.GROUP_3)
@@ -147,10 +174,10 @@ object AiPhotoAdvisor {
     fun buildAutoEnhancePlan(diag: AiPhotoDiagnostics): AutoEnhancePlan {
         var brightness = 0
         var faceRelight = 0
-        var contrast = 16
-        var saturation = 16
+        var contrast = if (diag.faceCount > 0) 16 else 18
+        var saturation = if (diag.faceCount > 0) 16 else 22
         var warmth = 0
-        var sharpness = 36
+        var sharpness = if (diag.faceCount > 0) 36 else 44
         var skinSmooth = 0
         var backgroundBlur = 0
         var straightenDeg = 0f

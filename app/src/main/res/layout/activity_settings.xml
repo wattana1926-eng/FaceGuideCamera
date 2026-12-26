@@ -565,6 +565,85 @@
                 android:textSize="16sp" />
         </RadioGroup>
 
+        <!-- Optional Free BYOK Gemini AI Image Description Section -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:accessibilityHeading="true"
+            android:text="AI อธิบายรูปภาพในแอป (ฟรี — ใช้คีย์ของตัวเอง)"
+            android:textColor="@color/status_aligned_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="ไม่บังคับ: หากไม่ใส่คีย์ คุณยังสามารถกดส่งรูปไปให้ Gemini, Be My Eyes หรือ ChatGPT อธิบายได้ฟรีทันที แต่หากต้องการให้แอปอ่านคำอธิบายรูปจบในแอปเลย สามารถนำคีย์ฟรีจาก Google AI Studio ของคุณเองมาวางได้ที่นี่ (เก็บไว้ในเครื่องคุณเท่านั้น)"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvGeminiKeyStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="สถานะ: ยังไม่ได้ใส่คีย์ (ใช้โหมดส่งไปแอป AI ฟรีในเครื่อง)"
+            android:textColor="@color/text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etGeminiApiKey"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_accessible_button"
+            android:hint="วาง Gemini Free API Key ของคุณที่นี่ (AIza...)"
+            android:importantForAutofill="no"
+            android:inputType="textPassword"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPasteGeminiKey"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_active_button"
+                android:focusable="true"
+                android:text="วางคีย์จากคลิปบอร์ด"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnClearGeminiKey"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_accessible_button"
+                android:focusable="true"
+                android:text="ล้างคีย์"
+                android:textAllCaps="false"
+                android:textColor="#FF8A80"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnBackSave"
             android:layout_width="match_parent"

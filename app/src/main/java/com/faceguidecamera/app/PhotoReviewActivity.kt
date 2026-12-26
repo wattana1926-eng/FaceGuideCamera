@@ -17,11 +17,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.lifecycle.lifecycleScope
 import com.faceguidecamera.app.audio.GuidanceAudioEngine
 import com.faceguidecamera.app.audio.VoiceClip
 import com.faceguidecamera.app.databinding.ActivityPhotoReviewBinding
+import com.faceguidecamera.app.review.AiImageDescriber
 import com.faceguidecamera.app.review.PhotoQualityStore
 import com.faceguidecamera.app.settings.AppSettings
+import kotlinx.coroutines.launch
 
 data class CapturedPhotoItem(
     val uri: Uri,
@@ -133,6 +136,7 @@ class PhotoReviewActivity : AppCompatActivity() {
         binding.btnNextPhoto.setOnClickListener { showNextPhoto() }
         binding.btnReadQuality.setOnClickListener { speakCurrentPhotoReport() }
         binding.btnEditPhoto.setOnClickListener { openEditorForCurrentPhoto() }
+        binding.btnDescribeWithAi.setOnClickListener { triggerAiPhotoDescription() }
         binding.btnPickGallery.setOnClickListener { openGalleryPickerForEditor() }
         binding.btnSharePhoto.setOnClickListener { shareCurrentPhoto() }
         binding.btnDeletePhoto.setOnClickListener { confirmDeleteCurrentPhoto() }
@@ -189,6 +193,7 @@ class PhotoReviewActivity : AppCompatActivity() {
         binding.btnNextPhoto.isEnabled = false
         binding.btnReadQuality.isEnabled = false
         binding.btnEditPhoto.isEnabled = false
+        binding.btnDescribeWithAi.isEnabled = false
         binding.btnSharePhoto.isEnabled = false
         binding.btnDeletePhoto.isEnabled = false
         binding.ivPhotoPreview.visibility = View.INVISIBLE
@@ -211,6 +216,7 @@ class PhotoReviewActivity : AppCompatActivity() {
         binding.btnNextPhoto.isEnabled = currentIndex < photos.lastIndex
         binding.btnReadQuality.isEnabled = true
         binding.btnEditPhoto.isEnabled = true
+        binding.btnDescribeWithAi.isEnabled = true
         binding.btnSharePhoto.isEnabled = true
         binding.btnDeletePhoto.isEnabled = true
 
@@ -289,6 +295,124 @@ class PhotoReviewActivity : AppCompatActivity() {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(intent)
+    }
+
+    private fun triggerAiPhotoDescription() {
+        val item = photos.getOrNull(currentIndex) ?: return
+        val userKey = settings.userGeminiApiKey
+        if (userKey.isNotEmpty()) {
+            describeInsideAppWithUserKey(item.uri, userKey)
+        } else {
+            showFreeAiAppShareChooser(item.uri)
+        }
+    }
+
+    private fun describeInsideAppWithUserKey(photoUri: Uri, apiKey: String) {
+        binding.btnDescribeWithAi.isEnabled = false
+        binding.tvQualitySummary.text = "กำลังส่งรูปให้ Gemini AI อธิบาย (ใช้คีย์ฟรีของคุณ)..."
+        audioEngine.announceClip(VoiceClip.AI_DESC_SENDING, playTone = true)
+
+        lifecycleScope.launch {
+            val result = AiImageDescriber.describeWithUserGeminiKey(this@PhotoReviewActivity, photoUri, apiKey)
+            binding.btnDescribeWithAi.isEnabled = true
+            if (result.success) {
+                binding.tvQualitySummary.text = result.descriptionThai
+                audioEngine.announceAction(result.descriptionThai, playTone = true)
+                showAiDescriptionResultDialog(photoUri, result.descriptionThai)
+            } else {
+                val errMsg = result.errorThai ?: "ไม่สามารถเชื่อมต่อ AI ได้"
+                binding.tvQualitySummary.text = errMsg
+                audioEngine.announceError(errMsg)
+                showFreeAiAppShareChooser(photoUri, errorNotice = errMsg)
+            }
+        }
+    }
+
+    private fun showAiDescriptionResultDialog(photoUri: Uri, descriptionText: String) {
+        confirmDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("คำอธิบายรูปจาก AI")
+            .setMessage(descriptionText)
+            .setPositiveButton("ฟังซ้ำ") { _, _ ->
+                audioEngine.announceAction(descriptionText, playTone = true)
+                showAiDescriptionResultDialog(photoUri, descriptionText)
+            }
+            .setNeutralButton("ส่งถามแอป AI อื่น") { _, _ ->
+                showFreeAiAppShareChooser(photoUri)
+            }
+            .setNegativeButton("ปิด") { d, _ ->
+                audioEngine.stopSpeechNow()
+                d.dismiss()
+            }
+            .create()
+        dialog.setOnKeyListener { d, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                audioEngine.stopSpeechNow()
+                d.dismiss()
+                true
+            } else {
+                false
+            }
+        }
+        confirmDialog = dialog
+        dialog.show()
+    }
+
+    private fun showFreeAiAppShareChooser(photoUri: Uri, errorNotice: String? = null) {
+        AiImageDescriber.copyPromptToClipboard(this)
+        val installedAi = AiImageDescriber.findInstalledAiApps(this)
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+
+        for (app in installedAi) {
+            labels.add("ส่งตรงไปยัง ${app.displayName} (ฟรี)")
+            actions.add {
+                audioEngine.stopSpeechNow()
+                try {
+                    startActivity(AiImageDescriber.buildShareToAiIntent(this, photoUri, app.packageName))
+                } catch (_: Throwable) {
+                    startActivity(AiImageDescriber.buildShareToAiIntent(this, photoUri, null))
+                }
+            }
+        }
+
+        labels.add("เลือกแอป AI หรือแอปอื่นในเครื่อง...")
+        actions.add {
+            audioEngine.stopSpeechNow()
+            startActivity(AiImageDescriber.buildShareToAiIntent(this, photoUri, null))
+        }
+
+        labels.add("ตั้งค่าคีย์ Gemini ฟรีของตัวเอง (อ่านจบในแอป)")
+        actions.add {
+            audioEngine.stopSpeechNow()
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
+
+        val titleText = if (errorNotice != null) {
+            "ส่งให้แอป AI ฟรีในเครื่องแทน"
+        } else {
+            "ให้ AI อธิบายรูปนี้ฟรี (คัดลอกคำสั่งไว้แล้ว)"
+        }
+
+        confirmDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(titleText)
+            .setItems(labels.toTypedArray()) { _, which ->
+                actions.getOrNull(which)?.invoke()
+            }
+            .setNegativeButton("ยกเลิก") { d, _ -> d.dismiss() }
+            .create()
+        dialog.setOnKeyListener { d, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                d.dismiss()
+                true
+            } else {
+                false
+            }
+        }
+        confirmDialog = dialog
+        dialog.show()
+        audioEngine.announceClip(VoiceClip.AI_DESC_SHARE_READY, playTone = true)
     }
 
     private fun shareCurrentPhoto() {
@@ -371,6 +495,10 @@ class PhotoReviewActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_E -> {
                 openEditorForCurrentPhoto()
+                return true
+            }
+            KeyEvent.KEYCODE_I -> {
+                triggerAiPhotoDescription()
                 return true
             }
             KeyEvent.KEYCODE_O -> {
